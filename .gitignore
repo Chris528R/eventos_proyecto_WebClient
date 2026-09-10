@@ -1,0 +1,44 @@
+## Archivos auxiliares principales de compilación TeX / LaTeX
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.dvi
+*.fdb_latexmk
+*.fls
+*.glg
+*.glo
+*.gls
+*.idx
+*.ilg
+*.ind
+*.ist
+*.log
+*.nav
+*.out
+*.run.xml
+*.snm
+*.synctex.gz
+*.synctex(busy)
+*.toc
+*.vrb
+
+## Archivos de figuras generadas y temporales de paquetes (TikZ, minted, etc.)
+*.dpth
+*.figlist
+*.makefile
+_minted-*/
+
+## Respaldos y archivos de editores comunes (TeXstudio, TeXmaker, Vim, Emacs)
+*~
+*.bak
+*.sav
+*.swp
+*.prf
+*.ps
+.texpadtmp/
+auto/
+
+## Documentos finales compilados
+# (Descomenta la siguiente línea si NO quieres incluir el PDF final en Git)
+# *.pdf

@@ -31,22 +31,22 @@
 	\vspace{1.2cm}
 	{\huge\Large  \color{colorESCOM}{Primer Avance del Proyecto: Diseño de Base de Datos}\par}
 	\vspace{0.8cm}
-	{\Large \color{colorESCOM}{Proyecto: Sistema de Gestión de Eventos Académicos y Gamificación (EventoPlus)}\par}
+	{\Large \color{colorESCOM}{Proyecto: Sistema Web de Gestión, Bitácora y Gamificación de Eventos Estudiantiles}\par}
 	\vspace{0.3cm}
-	{\large \itshape \color{colorIPN}{[Nombre definitivo del proyecto, a confirmar por el equipo]}\par}
-		\vspace{1.5cm}
 	{\Large\itshape \color{colorIPN}{Profesor: Dr. José Asunción Enríquez Zárate}\par} \hfill \break
 	\vspace{1.2cm}
 	{\Large\bfseries \color{colorIPN}{Integrantes del equipo} \par}
 	\vspace{0.3cm}
-	{\Large\itshape \color{colorIPN}{[Nombre del Integrante 1]}\par} \hfill \break
-	{\Large\itshape \color{colorIPN}{[Nombre del Integrante 2]}\par} \hfill \break
+	{\Large\itshape \color{colorIPN}{Barcenas Pineda Luca Alexander}\par} \hfill \break
+	{\Large\itshape \color{colorIPN}{Rodriguez Mendoza Christopher}\par} \hfill \break
 	\vspace{1cm}
-	{\Large\itshape \color{colorIPN}{[Grupo]} \par}
+	{\Large\itshape \color{colorIPN}{7CM2} \par}
 	\vfill
 	{\large \color{colorIPN}{\today}\par} 
 	\vfill
 \end{titlepage}
+
+\renewcommand\lstlistingname{Código}
 
 \lstset{ 
 	language=SQL,
@@ -62,13 +62,20 @@
 	breaklines=true,
 	commentstyle=\color{Violet},
 	keywordstyle=\color{colorIPN} \bfseries,
-	stringstyle=\color{colorESCOM}
+	stringstyle=\color{colorESCOM},
+	literate=
+		{á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+		{Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+		{ñ}{{\~n}}1 {Ñ}{{\~N}}1 {ü}{{\"u}}1
+		{¡}{{!`}}1 {¿}{{?`}}1
 }
 
 \tableofcontents 
 \pagebreak
 \listoffigures
 \listoftables
+\pagebreak
+\lstlistoflistings
 \pagenumbering {arabic}
 
 \pagebreak
@@ -76,11 +83,11 @@
 %################################################
 \section{\color{colorIPN}{Introducción}}
 
-Las instituciones educativas organizan de manera constante actividades extracurriculares --conferencias, talleres, hackathones, cursos cortos-- como parte de la formación integral de sus estudiantes. Sin embargo, es común que el registro de estas actividades se lleve de forma manual o dispersa (listas de asistencia en papel, hojas de cálculo independientes por evento), lo que dificulta llevar un control centralizado de qué estudiantes participan, con qué frecuencia lo hacen, y qué reconocimiento reciben por su participación constante.
+En el contexto de la formación profesional y universitaria, el desarrollo integral de los estudiantes no depende únicamente del cumplimiento de los planes de estudio formales, sino también de su involucramiento activo en el ecosistema extracurricular: hackathones, torneos de programación, conferencias, talleres técnicos y semanas culturales. No obstante, la articulación, difusión y seguimiento de estas actividades suelen realizarse mediante canales dispersos y métodos tradicionales que impiden cuantificar el impacto formativo en la comunidad estudiantil.
 
-A partir de esta problemática, el equipo propone el desarrollo de una base de datos para un sistema que permita gestionar el ciclo completo de un evento académico: desde su publicación y la inscripción de los usuarios, hasta el registro de asistencia, la recopilación de evidencias de participación y el otorgamiento de \textbf{insignias} (un mecanismo de gamificación) como incentivo para fomentar la participación constante de los estudiantes en este tipo de actividades.
+El presente proyecto plantea el diseño y desarrollo de una plataforma web integral basada en una arquitectura desacoplada y robusta. A través de este sistema, se busca estructurar la vida estudiantil bajo un modelo de bitácora y catálogo interactivo que centralice la oferta de eventos, valide la participación de los alumnos y reconozca sus hitos académicos mediante mecanismos de gamificación.
 
-El propósito de este primer avance es sentar las bases del modelo de datos del proyecto: identificar las entidades involucradas, documentarlas mediante un diccionario de datos, y representar sus relaciones a través de un modelo Entidad-Relación y su correspondiente representación relacional, insumos que servirán de base para el desarrollo del script SQL y la implementación del sistema en etapas posteriores del curso.
+El propósito de este primer avance es sentar las bases del modelo de datos del proyecto: identificar las entidades involucradas, documentarlas mediante un diccionario de datos, y representar sus relaciones a través de un modelo Entidad-Relación y su correspondiente representación relacional, insumos a partir de los cuales se elaboró y se presenta en este mismo avance el script SQL de creación y poblado de la base de datos.
 
 \pagebreak
 
@@ -89,14 +96,25 @@ El propósito de este primer avance es sentar las bases del modelo de datos del 
 
 \subsection{\textit{\color{colorESCOM}{Descripción de la problemática y solución propuesta}}}
 
-La falta de un sistema centralizado para el registro de eventos académicos extracurriculares provoca que la información de asistencia y participación de los estudiantes quede fragmentada, dificultando su consulta posterior y la generación de reconocimientos objetivos a la participación constante. La solución propuesta por el equipo consiste en una base de datos relacional que permita:
+En las instituciones de educación superior se identifican tres deficiencias críticas en la gestión y consumo de actividades extracurriculares:
+
+\begin{enumerate}
+	\item \textbf{Dispersión de la información y baja visibilidad}: las convocatorias a eventos suelen difundirse a través de canales informales, carteles impresos o publicaciones en redes sociales que se pierden con facilidad. Esto provoca asimetría informativa: la mayoría de los estudiantes desconoce las oportunidades extracurriculares o se entera de forma extemporánea, lo que genera ausentismo y subutilización de la oferta académica.
+	\item \textbf{Carencia de trazabilidad y validación de participación}: no existe un registro institucional centralizado que documente formalmente el historial de actividades en las que un alumno se inscribió, asistió o destacó. Los comprobantes suelen limitarse a constancias en papel o correos aislados, complicando el seguimiento de evidencias y la confirmación real de asistencia frente a la inscripción inicial.
+	\item \textbf{Ausencia de retroalimentación e incentivos estudiantiles}: los organizadores carecen de métricas estandarizadas para conocer la calidad percibida de sus actividades (reseñas, calificaciones, áreas de oportunidad). A su vez, los estudiantes no cuentan con un sistema de progresión o incentivos que reconozca cuantitativa y cualitativamente sus esfuerzos extracurriculares a lo largo de su trayectoria académica.
+\end{enumerate}
+
+Para mitigar las deficiencias descritas, se propone el desarrollo de un \textbf{Sistema Web de Gestión, Bitácora y Gamificación de Eventos Estudiantiles}, compuesto por:
 
 \begin{itemize}
-	\item Registrar los eventos disponibles (talleres, conferencias, cursos), incluyendo su modalidad, cupo, fechas y nivel de dificultad.
-	\item Permitir que los usuarios se inscriban a los eventos y llevar un control de dicha inscripción.
-	\item Registrar la asistencia real de los usuarios inscritos, distinguiendo entre quien se inscribió y quien efectivamente asistió.
-	\item Almacenar evidencias de participación (constancias, capturas, archivos) asociadas a cada inscripción.
-	\item Otorgar insignias a los usuarios como reconocimiento por su nivel de participación, clasificadas a su vez por categorías.
+	\item \textbf{Catálogo y clasificación multidimensional}: un repositorio centralizado donde los eventos institucionales se categorizan de forma flexible (relación muchos a muchos), permitiendo a los usuarios filtrar convocatorias por áreas de interés, nivel de dificultad, modalidad y fechas límite de registro.
+	\item \textbf{Flujo transaccional de inscripción y validación}: un circuito de control estructurado que desglosa el ciclo de vida de la participación estudiantil:
+	\begin{itemize}
+		\item \textit{Inscripción}: registro controlado por cupos y validaciones de unicidad.
+		\item \textit{Asistencia}: registro formal de verificación que confirma la participación efectiva del alumno.
+		\item \textit{Evidencias}: módulo de respaldo documental (fotografías, enlaces a proyectos, repositorios y certificaciones) asociado a la inscripción.
+	\end{itemize}
+	\item \textbf{Módulo de retroalimentación y gamificación}: los usuarios pueden emitir una opinión y calificación sobre los eventos en los que participaron, mientras que el sistema, a partir de las asistencias registradas, otorga \textbf{insignias} clasificadas por categorías como reconocimiento cuantificable a la trayectoria extracurricular del estudiante.
 \end{itemize}
 
 Cabe señalar que, conforme a las indicaciones de la actividad, las entidades relacionadas con autenticación y autorización de usuarios no se contabilizan dentro de este modelo, ya que serán desarrolladas de forma obligatoria más adelante en el curso.
@@ -112,11 +130,12 @@ El proyecto contempla, hasta este avance, las siguientes entidades principales, 
 	\item \textbf{Asistencia}: constancia de que una inscripción efectivamente culminó con la presencia del usuario en el evento.
 	\item \textbf{Insignia}: reconocimiento otorgado a un usuario por su participación.
 	\item \textbf{Evidencia}: archivo o comprobante asociado a una inscripción que respalda la participación del usuario.
+	\item \textbf{Categoría}: agrupación temática utilizada para clasificar los eventos del catálogo (por ejemplo, Tecnología, Salud, Deportes).
 \end{itemize}
 
-Adicionalmente, en el modelo Entidad-Relación (Sección \ref{sec:er}) se incorporó la entidad \textbf{Categoría}, utilizada para clasificar las insignias del sistema; su ficha en el diccionario de datos se completará en el siguiente avance del proyecto, una vez que el equipo defina con precisión sus atributos.
+Estas 7 entidades se complementan con 4 tablas de relación muchos a muchos, derivadas del modelo E-R, que capturan atributos propios de cada relación: \texttt{USUARIO\_INSIGNIA} (insignias obtenidas por cada usuario), \texttt{EVENTO\_INSIGNIA} (insignias asociadas a cada evento), \texttt{EVENTO\_CATEGORIA} (categorías asignadas a cada evento) y \texttt{USUARIO\_OPINION} (opiniones y calificaciones de los usuarios sobre los eventos).
 
-Con esto, el proyecto contempla un total de 6 entidades plenamente documentadas (más la entidad Categoría en proceso de documentación), cumpliendo con el mínimo de 5 entidades solicitado, sin considerar las entidades de autenticación y autorización.
+Con esto, el proyecto contempla un total de 7 entidades principales plenamente documentadas, cumpliendo ampliamente con el mínimo de 5 entidades solicitado, sin considerar las entidades de autenticación y autorización.
 
 \pagebreak
 
@@ -192,7 +211,8 @@ A continuación se presenta el diccionario de datos elaborado por el equipo para
 		Id & INT (auto) & PK & Identificador único de la insignia \\ \hline
 		Nombre & VARCHAR(50) & -- & Título de la medalla (ej. "Asistente Frecuente") \\ \hline
 		descripción & TEXT & -- & Razón o mérito por el cual se otorga \\ \hline
-		icono & VARCHAR(255) & -- & Ruta o enlace de la imagen gráfica de la insignia \\ \hline \hline
+		icono & VARCHAR(255) & -- & Ruta o enlace de la imagen gráfica de la insignia \\ \hline
+		puntos & INT & -- & Valor numérico que la insignia aporta a la gamificación del usuario \\ \hline \hline
 	\end{tabular}
 	\caption{Diccionario de datos -- Tabla Insignia}
 	\label{tabla:insignia}
@@ -213,7 +233,66 @@ A continuación se presenta el diccionario de datos elaborado por el equipo para
 	\label{tabla:evidencia}
 \end{table}
 
-\textit{Nota:} tal como se muestra en el modelo E-R de la Sección \ref{sec:er} y en la representación relacional de la Sección \ref{sec:relacional}, el proyecto contempla además la entidad \textbf{Categoría} (para clasificar insignias) y ciertos atributos adicionales identificados durante el diseño del modelo (por ejemplo, \texttt{puntos} en Insignia, y los atributos \texttt{comentario}/\texttt{calificacion} de la relación de opinión sobre un evento). Estos elementos se integrarán formalmente al diccionario de datos en el siguiente avance del proyecto, una vez validados por el equipo completo.
+\begin{table}[H]
+	\centering
+	\begin{tabular}{p{2.6cm} | p{2.4cm} | p{1.3cm} | p{6.6cm}}\hline \hline
+		\textbf{Campo} & \textbf{Tipo} & \textbf{Llave} & \textbf{Descripción} \\ \hline \hline
+		Id & INT (auto) & PK & Identificador único de la categoría \\ \hline
+		nombre & VARCHAR(100) & -- & Nombre de la categoría (ej. Tecnología, Salud, Deportes) \\ \hline
+		descripcion & TEXT & -- & Descripción del tipo de eventos que agrupa la categoría \\ \hline \hline
+	\end{tabular}
+	\caption{Diccionario de datos -- Tabla Categoría}
+	\label{tabla:categoria}
+\end{table}
+
+A continuación se documentan las cuatro tablas de relación muchos a muchos derivadas del modelo E-R.
+
+\begin{table}[H]
+	\centering
+	\begin{tabular}{p{2.6cm} | p{2.4cm} | p{1.3cm} | p{6.6cm}}\hline \hline
+		\textbf{Campo} & \textbf{Tipo} & \textbf{Llave} & \textbf{Descripción} \\ \hline \hline
+		id\_usuario & INT & PK, FK & Conecta con el id de la tabla Usuario \\ \hline
+		id\_insignia & INT & PK, FK & Conecta con el id de la tabla Insignia \\ \hline
+		fecha\_obtencion & DATE & -- & Fecha en la que el usuario obtuvo la insignia \\ \hline \hline
+	\end{tabular}
+	\caption{Diccionario de datos -- Tabla USUARIO\_INSIGNIA}
+	\label{tabla:usuario_insignia}
+\end{table}
+
+\begin{table}[H]
+	\centering
+	\begin{tabular}{p{2.6cm} | p{2.4cm} | p{1.3cm} | p{6.6cm}}\hline \hline
+		\textbf{Campo} & \textbf{Tipo} & \textbf{Llave} & \textbf{Descripción} \\ \hline \hline
+		id\_insignia & INT & PK, FK & Conecta con el id de la tabla Insignia \\ \hline
+		id\_evento & INT & PK, FK & Conecta con el id de la tabla Evento \\ \hline \hline
+	\end{tabular}
+	\caption{Diccionario de datos -- Tabla EVENTO\_INSIGNIA}
+	\label{tabla:evento_insignia}
+\end{table}
+
+\begin{table}[H]
+	\centering
+	\begin{tabular}{p{2.6cm} | p{2.4cm} | p{1.3cm} | p{6.6cm}}\hline \hline
+		\textbf{Campo} & \textbf{Tipo} & \textbf{Llave} & \textbf{Descripción} \\ \hline \hline
+		id\_evento & INT & PK, FK & Conecta con el id de la tabla Evento \\ \hline
+		id\_categoria & INT & PK, FK & Conecta con el id de la tabla Categoría \\ \hline \hline
+	\end{tabular}
+	\caption{Diccionario de datos -- Tabla EVENTO\_CATEGORIA}
+	\label{tabla:evento_categoria}
+\end{table}
+
+\begin{table}[H]
+	\centering
+	\begin{tabular}{p{2.6cm} | p{2.4cm} | p{1.3cm} | p{6.6cm}}\hline \hline
+		\textbf{Campo} & \textbf{Tipo} & \textbf{Llave} & \textbf{Descripción} \\ \hline \hline
+		id\_usuario & INT & PK, FK & Conecta con el id de la tabla Usuario \\ \hline
+		id\_evento & INT & PK, FK & Conecta con el id de la tabla Evento \\ \hline
+		comentario & TEXT & -- & Opinión textual del usuario sobre el evento \\ \hline
+		calificacion & INT & -- & Calificación numérica otorgada al evento \\ \hline \hline
+	\end{tabular}
+	\caption{Diccionario de datos -- Tabla USUARIO\_OPINION}
+	\label{tabla:usuario_opinion}
+\end{table}
 
 \pagebreak
 
@@ -270,22 +349,236 @@ De la representación relacional destacan los siguientes puntos:
 \subsection{\textit{\color{colorESCOM}{Script SQL}}}
 \label{sec:sql}
 
-\textit{Pendiente.} El script SQL de creación de la base de datos, definición de llaves primarias y foráneas, restricciones y poblado de tablas (con un mínimo de 3 registros por tabla) se encuentra en desarrollo y será incluido, junto con su evidencia de ejecución, en el siguiente avance del proyecto.
+Se elaboró el script SQL de creación y poblado de la base de datos \texttt{gestion\_eventos}, organizado en tres bloques --tablas independientes, tablas de relación muchos a muchos y tablas dependientes (transaccionales)-- seguidos de las instrucciones de poblado, con al menos 3 registros por tabla.
+
+\subsubsection*{\color{colorESCOM}{Creación de la base de datos y tablas independientes}}
+
+Las tablas \texttt{USUARIO}, \texttt{INSIGNIA}, \texttt{CATEGORIA} y \texttt{EVENTO} no dependen de ninguna otra tabla, por lo que se crean primero.
+
+\begin{lstlisting}[caption={Creacion de la base de datos y de las tablas independientes}, label={lst:sql-independientes}]
+-- Crear y usar la base de datos
+CREATE DATABASE IF NOT EXISTS gestion_eventos;
+USE gestion_eventos;
+
+-- -----------------------------------------------------
+-- Tablas Independientes
+-- -----------------------------------------------------
+
+CREATE TABLE USUARIO (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL,
+    apellido VARCHAR(100) NOT NULL,
+    correo VARCHAR(150) UNIQUE NOT NULL,
+    fecha_registro DATE NOT NULL
+);
+
+CREATE TABLE INSIGNIA (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL,
+    descripcion TEXT,
+    icono VARCHAR(255),
+    puntos INT NOT NULL
+);
+
+CREATE TABLE CATEGORIA (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL,
+    descripcion TEXT
+);
+
+CREATE TABLE EVENTO (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(150) NOT NULL,
+    descripcion TEXT,
+    fecha_inicio DATETIME NOT NULL,
+    fecha_fin DATETIME NOT NULL,
+    estado VARCHAR(50),
+    cupo INT,
+    lugar VARCHAR(255),
+    modalidad VARCHAR(50),
+    dificultad VARCHAR(50)
+);
+\end{lstlisting}
+
+Nótese que \texttt{correo} se declaró con la restricción \texttt{UNIQUE}, evitando que dos usuarios se registren con el mismo correo institucional.
+
+\subsubsection*{\color{colorESCOM}{Tablas de relación (muchos a muchos)}}
+
+Las cuatro tablas siguientes resuelven las relaciones M:N identificadas en el modelo E-R, cada una con una llave primaria compuesta por las llaves foráneas de las entidades que relacionan.
+
+\begin{lstlisting}[caption={Creacion de las tablas de relacion muchos a muchos}, label={lst:sql-relacion}]
+-- -----------------------------------------------------
+-- Tablas de Relacion (Muchos a Muchos)
+-- -----------------------------------------------------
+
+CREATE TABLE USUARIO_INSIGNIA (
+    id_usuario INT,
+    id_insignia INT,
+    fecha_obtencion DATE,
+    PRIMARY KEY (id_usuario, id_insignia),
+    FOREIGN KEY (id_usuario) REFERENCES USUARIO(id) ON DELETE CASCADE,
+    FOREIGN KEY (id_insignia) REFERENCES INSIGNIA(id) ON DELETE CASCADE
+);
+
+CREATE TABLE EVENTO_INSIGNIA (
+    id_insignia INT,
+    id_evento INT,
+    PRIMARY KEY (id_insignia, id_evento),
+    FOREIGN KEY (id_insignia) REFERENCES INSIGNIA(id) ON DELETE CASCADE,
+    FOREIGN KEY (id_evento) REFERENCES EVENTO(id) ON DELETE CASCADE
+);
+
+CREATE TABLE EVENTO_CATEGORIA (
+    id_evento INT,
+    id_categoria INT,
+    PRIMARY KEY (id_evento, id_categoria),
+    FOREIGN KEY (id_evento) REFERENCES EVENTO(id) ON DELETE CASCADE,
+    FOREIGN KEY (id_categoria) REFERENCES CATEGORIA(id) ON DELETE CASCADE
+);
+
+CREATE TABLE USUARIO_OPINION (
+    id_usuario INT,
+    id_evento INT,
+    comentario TEXT,
+    calificacion INT,
+    PRIMARY KEY (id_usuario, id_evento),
+    FOREIGN KEY (id_usuario) REFERENCES USUARIO(id) ON DELETE CASCADE,
+    FOREIGN KEY (id_evento) REFERENCES EVENTO(id) ON DELETE CASCADE
+);
+\end{lstlisting}
+
+En las cuatro tablas se utilizó \texttt{ON DELETE CASCADE}, de modo que, si un usuario, insignia, evento o categoría es eliminado, los registros de relación asociados se eliminen automáticamente, evitando referencias huérfanas.
+
+\subsubsection*{\color{colorESCOM}{Tablas dependientes (transaccionales)}}
+
+Las tablas \texttt{INSCRIPCION}, \texttt{EVIDENCIA} y \texttt{ASISTENCIA} dependen directamente de las tablas anteriores y entre sí, formando el flujo transaccional de inscripción, evidencia y asistencia descrito en la Sección \ref{sec:er}.
+
+\begin{lstlisting}[caption={Creacion de las tablas dependientes (transaccionales)}, label={lst:sql-dependientes}]
+-- -----------------------------------------------------
+-- Tablas Dependientes (Transaccionales)
+-- -----------------------------------------------------
+
+CREATE TABLE INSCRIPCION (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    id_usuario INT,
+    id_evento INT,
+    fecha_inscripcion DATE,
+    estado VARCHAR(50),
+    FOREIGN KEY (id_usuario) REFERENCES USUARIO(id) ON DELETE CASCADE,
+    FOREIGN KEY (id_evento) REFERENCES EVENTO(id) ON DELETE CASCADE
+);
+
+CREATE TABLE EVIDENCIA (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    id_inscripcion INT,
+    tipo VARCHAR(50),
+    url VARCHAR(255),
+    descripcion TEXT,
+    fecha_subida DATE,
+    FOREIGN KEY (id_inscripcion) REFERENCES INSCRIPCION(id) ON DELETE CASCADE
+);
+
+CREATE TABLE ASISTENCIA (
+    id_inscripcion INT PRIMARY KEY,
+    fecha_registro DATE,
+    metodo_verificacion VARCHAR(100),
+    FOREIGN KEY (id_inscripcion) REFERENCES INSCRIPCION(id) ON DELETE CASCADE
+);
+\end{lstlisting}
+
+Nótese que \texttt{ASISTENCIA} utiliza \texttt{id\_inscripcion} simultáneamente como llave primaria y como llave foránea, garantizando en el propio esquema que exista, cuando mucho, un registro de asistencia por cada inscripción (cardinalidad 1:0..1 del modelo E-R).
+
+\subsubsection*{\color{colorESCOM}{Poblado de las tablas}}
+
+Finalmente, se insertaron al menos 3 registros por tabla, respetando el orden de dependencia: primero las tablas independientes, después las de relación, y al final las transaccionales.
+
+\begin{lstlisting}[caption={Poblado de las tablas independientes (catalogos)}, label={lst:sql-poblado-catalogos}]
+-- POBLANDO BASE DE DATOS
+-- Insertar USUARIOS
+INSERT INTO USUARIO (nombre, apellido, correo, fecha_registro) VALUES
+('Ana', 'García', 'ana.garcia@email.com', '2023-01-15'),
+('Carlos', 'López', 'carlos.lopez@email.com', '2023-02-20'),
+('María', 'Fernández', 'maria.fer@email.com', '2023-03-10');
+
+-- Insertar INSIGNIAS
+INSERT INTO INSIGNIA (nombre, descripcion, icono, puntos) VALUES
+('Pionero', 'Otorgada por asistir al primer evento', 'icono_pionero.png', 50),
+('Colaborador', 'Otorgada por subir 5 evidencias', 'icono_colab.png', 100),
+('Maestro', 'Otorgada por asistir a 10 eventos', 'icono_maestro.png', 300);
+
+-- Insertar CATEGORÍAS
+INSERT INTO CATEGORIA (nombre, descripcion) VALUES
+('Tecnología', 'Eventos relacionados con software, hardware e innovación'),
+('Salud', 'Eventos sobre bienestar, medicina y nutrición'),
+('Deportes', 'Actividades físicas y torneos competitivos');
+
+-- Insertar EVENTOS
+INSERT INTO EVENTO (nombre, descripcion, fecha_inicio, fecha_fin, estado, cupo, lugar, modalidad, dificultad) VALUES
+('Hackathon 2024', 'Competencia de programación de 24 horas', '2024-05-10 08:00:00', '2024-05-11 08:00:00', 'Activo', 100, 'Centro de Convenciones', 'Presencial', 'Alta'),
+('Taller de Nutrición', 'Aprende a comer sano en el día a día', '2024-06-15 10:00:00', '2024-06-15 14:00:00', 'Planificado', 50, 'Auditorio Principal', 'Híbrida', 'Baja'),
+('Maratón 10K', 'Carrera anual de la ciudad', '2024-07-20 07:00:00', '2024-07-20 12:00:00', 'Planificado', 500, 'Parque Central', 'Presencial', 'Media');
+\end{lstlisting}
+
+\begin{lstlisting}[caption={Poblado de las tablas de relacion y transaccionales}, label={lst:sql-poblado-transaccional}]
+-- Insertar USUARIO_INSIGNIA
+INSERT INTO USUARIO_INSIGNIA (id_usuario, id_insignia, fecha_obtencion) VALUES
+(1, 1, '2023-01-20'),
+(1, 2, '2023-06-15'),
+(2, 1, '2023-02-25');
+
+-- Insertar EVENTO_INSIGNIA
+INSERT INTO EVENTO_INSIGNIA (id_insignia, id_evento) VALUES
+(1, 1),
+(2, 1),
+(3, 3);
+
+-- Insertar EVENTO_CATEGORIA
+INSERT INTO EVENTO_CATEGORIA (id_evento, id_categoria) VALUES
+(1, 1),
+(2, 2),
+(3, 3);
+
+-- Insertar USUARIO_OPINION
+INSERT INTO USUARIO_OPINION (id_usuario, id_evento, comentario, calificacion) VALUES
+(1, 1, '¡Excelente evento, muy retador!', 5),
+(2, 2, 'Buena información pero empezó un poco tarde.', 4),
+(3, 3, 'Me encantó la ruta de la carrera.', 5);
+
+-- Insertar INSCRIPCIONES
+INSERT INTO INSCRIPCION (id_usuario, id_evento, fecha_inscripcion, estado) VALUES
+(1, 1, '2024-04-01', 'Confirmada'),
+(2, 2, '2024-05-10', 'Pendiente'),
+(3, 3, '2024-06-01', 'Confirmada');
+
+-- Insertar EVIDENCIAS
+INSERT INTO EVIDENCIA (id_inscripcion, tipo, url, descripcion, fecha_subida) VALUES
+(1, 'Código', 'github.com/repo/hackathon', 'Repositorio del proyecto final', '2024-05-12'),
+(1, 'Foto', 'imagenes.com/foto1.jpg', 'Foto del equipo trabajando', '2024-05-11'),
+(3, 'PDF', 'certificados.com/medico.pdf', 'Certificado médico para competir', '2024-06-05');
+
+-- Insertar ASISTENCIAS (Dependen directamente de inscripciones confirmadas/reales)
+INSERT INTO ASISTENCIA (id_inscripcion, fecha_registro, metodo_verificacion) VALUES
+(1, '2024-05-10', 'Código QR'),
+(2, '2024-06-15', 'Lista Manual'),
+(3, '2024-07-20', 'Chip RFID');
+\end{lstlisting}
 
 \subsection{\textit{\color{colorESCOM}{Evidencias del trabajo realizado}}}
 
-Como evidencia de este primer avance, se presentan el modelo Entidad-Relación (Figura \ref{fig:er}) y la representación relacional (Figura \ref{fig:relacional}) elaborados por el equipo, junto con el diccionario de datos documentado en la Sección \ref{sec:diccionario}. La evidencia de ejecución del script SQL (creación de la base de datos y verificación del poblado de tablas) se incluirá en el siguiente avance, una vez elaborado dicho script.
+Como evidencia de este primer avance, se presentan el modelo Entidad-Relación (Figura \ref{fig:er}) y la representación relacional (Figura \ref{fig:relacional}) elaborados por el equipo, el diccionario de datos completo documentado en la Sección \ref{sec:diccionario}, y el script SQL de creación y poblado de la base de datos (Sección \ref{sec:sql}). 
+
+
 
 \pagebreak
 
 %################################################
 \section{\color{colorIPN}{Conclusiones}}
 
-En este primer avance, el equipo logró identificar con claridad la problemática a resolver --la falta de un registro centralizado de participación en eventos académicos extracurriculares-- y traducirla en un modelo de datos preliminar compuesto por 6 entidades plenamente documentadas en el diccionario de datos (Usuario, Evento, Inscripción, Asistencia, Insignia y Evidencia), superando el mínimo de 5 entidades solicitado sin contar las entidades de autenticación y autorización que se incorporarán más adelante en el curso.
+En este primer avance, el equipo logró identificar con claridad la problemática a resolver (la dispersión informativa, la falta de trazabilidad de la participación estudiantil y la ausencia de mecanismos de retroalimentación e incentivos en los eventos académicos extracurriculares) y traducirla en un modelo de datos completo compuesto por 7 entidades principales (Usuario, Evento, Inscripción, Asistencia, Insignia, Evidencia y Categoría) más 4 tablas de relación muchos a muchos.
 
-Durante la elaboración del modelo Entidad-Relación, uno de los principales aprendizajes fue reconocer la diferencia entre relaciones simples 1:N (como \textit{Usuario realiza Inscripción}) y relaciones M:N que requieren de un atributo propio (como \textit{Usuario obtiene Insignia}, con la fecha de obtención), y cómo estas últimas deben resolverse mediante tablas intermedias al pasar del modelo conceptual a la representación relacional. Precisamente al construir la representación relacional, el equipo detectó que algunos elementos --la entidad \texttt{Categoría}, el atributo \texttt{puntos} de Insignia, y los atributos de la relación \textit{opina}-- aún no estaban completamente documentados en el diccionario de datos original; esta inconsistencia se identificó como una dificultad a resolver antes del siguiente avance, quedando pendiente completar y homologar el diccionario de datos con lo definido en ambos diagramas, tal como lo exige la consistencia requerida por la actividad.
+Durante la elaboración del modelo Entidad-Relación, uno de los principales aprendizajes fue reconocer la diferencia entre relaciones simples 1:N (como \textit{Usuario realiza Inscripción}) y relaciones M:N que requieren de un atributo propio (como \textit{Usuario obtiene Insignia}, con la fecha de obtención, o \textit{Usuario opina sobre Evento}, con comentario y calificación), y cómo estas últimas deben resolverse mediante tablas intermedias con llave primaria compuesta al pasar del modelo conceptual a la representación relacional y, finalmente, al script SQL.
 
-Como siguiente paso, el equipo trabajará en la elaboración del script SQL de creación y poblado de la base de datos, así como en completar la documentación de las entidades y atributos pendientes identificados en este avance.
+Como dificultad técnica adicional durante la elaboración del script, el equipo prestó especial atención al orden de creación de las tablas (independientes, de relación y transaccionales) y al uso de \texttt{ON DELETE CASCADE} en las llaves foráneas, para evitar errores de referencia al poblar las tablas dependientes; asimismo, se utilizó \texttt{id\_inscripcion} como llave primaria y foránea simultánea en la tabla \texttt{ASISTENCIA} para expresar directamente en el esquema la cardinalidad 1:0..1 del modelo E-R, en lugar de depender únicamente de la lógica de la aplicación para restringir dicha regla.
 
 \pagebreak
 
@@ -308,6 +601,11 @@ Como siguiente paso, el equipo trabajará en la elaboración del script SQL de c
 		Peter Pin-Shan Chen.
 		\newblock {\em The Entity-Relationship Model: Toward a Unified View of Data}
 		\newblock ACM Transactions on Database Systems, 1976.
+
+		\bibitem[Oracle, 2024]{MySQLDocs}
+		Oracle Corporation.
+		\newblock {\em MySQL 8.0 Reference Manual}
+		\newblock dev.mysql.com.
 	\end{thebibliography}
 }
 

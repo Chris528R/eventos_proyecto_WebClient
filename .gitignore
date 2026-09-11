@@ -22,6 +22,8 @@
 *.synctex(busy)
 *.toc
 *.vrb
+*.lot
+*.lof
 
 ## Archivos de figuras generadas y temporales de paquetes (TikZ, minted, etc.)
 *.dpth

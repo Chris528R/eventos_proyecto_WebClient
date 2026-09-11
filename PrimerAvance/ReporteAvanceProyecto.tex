@@ -1,0 +1,314 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[left=2cm,right=2cm,top=2cm,bottom=2cm]{geometry}
+\usepackage[dvipsnames]{xcolor}
+\usepackage[fleqn]{mathtools}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{latexsym}
+\usepackage{graphicx}
+\usepackage{nccmath}
+\usepackage{multicol}
+\usepackage{listings}
+\usepackage{tasks}
+\usepackage{color}
+\usepackage{float}
+\usepackage{url}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish,provide=*]{babel}
+
+\definecolor{colorIPN}{rgb}{0.5, 0.0,0.13}
+\definecolor{colorESCOM}{rgb}{0.0, 0.5,1.0}
+\graphicspath{ {imagenes/} }
+
+\begin{document}
+%#########################################################
+\begin{titlepage}
+	\centering
+	{ \huge \bfseries \color{colorIPN}{Instituto Politécnico Nacional} \par}
+	{ \Large \bfseries  \color{colorESCOM}{Escuela Superior de Cómputo} \par }
+	\vspace{1cm}
+	{\huge\Large \color{colorIPN}{Tecnologías para el Desarrollo de Aplicaciones Web}.\par}
+	\vspace{1.2cm}
+	{\huge\Large  \color{colorESCOM}{Primer Avance del Proyecto: Diseño de Base de Datos}\par}
+	\vspace{0.8cm}
+	{\Large \color{colorESCOM}{Proyecto: Sistema de Gestión de Eventos Académicos y Gamificación (EventoPlus)}\par}
+	\vspace{0.3cm}
+	{\large \itshape \color{colorIPN}{[Nombre definitivo del proyecto, a confirmar por el equipo]}\par}
+		\vspace{1.5cm}
+	{\Large\itshape \color{colorIPN}{Profesor: Dr. José Asunción Enríquez Zárate}\par} \hfill \break
+	\vspace{1.2cm}
+	{\Large\bfseries \color{colorIPN}{Integrantes del equipo} \par}
+	\vspace{0.3cm}
+	{\Large\itshape \color{colorIPN}{[Nombre del Integrante 1]}\par} \hfill \break
+	{\Large\itshape \color{colorIPN}{[Nombre del Integrante 2]}\par} \hfill \break
+	\vspace{1cm}
+	{\Large\itshape \color{colorIPN}{[Grupo]} \par}
+	\vfill
+	{\large \color{colorIPN}{\today}\par} 
+	\vfill
+\end{titlepage}
+
+\lstset{ 
+	language=SQL,
+	basicstyle=\small\sffamily,
+	numbers=left,
+	numberstyle=\tiny,
+	frame=tb,
+	tabsize=4,
+	columns=fixed,
+	showstringspaces=false,
+	showtabs=false,
+	keepspaces,
+	breaklines=true,
+	commentstyle=\color{Violet},
+	keywordstyle=\color{colorIPN} \bfseries,
+	stringstyle=\color{colorESCOM}
+}
+
+\tableofcontents 
+\pagebreak
+\listoffigures
+\listoftables
+\pagenumbering {arabic}
+
+\pagebreak
+
+%################################################
+\section{\color{colorIPN}{Introducción}}
+
+Las instituciones educativas organizan de manera constante actividades extracurriculares --conferencias, talleres, hackathones, cursos cortos-- como parte de la formación integral de sus estudiantes. Sin embargo, es común que el registro de estas actividades se lleve de forma manual o dispersa (listas de asistencia en papel, hojas de cálculo independientes por evento), lo que dificulta llevar un control centralizado de qué estudiantes participan, con qué frecuencia lo hacen, y qué reconocimiento reciben por su participación constante.
+
+A partir de esta problemática, el equipo propone el desarrollo de una base de datos para un sistema que permita gestionar el ciclo completo de un evento académico: desde su publicación y la inscripción de los usuarios, hasta el registro de asistencia, la recopilación de evidencias de participación y el otorgamiento de \textbf{insignias} (un mecanismo de gamificación) como incentivo para fomentar la participación constante de los estudiantes en este tipo de actividades.
+
+El propósito de este primer avance es sentar las bases del modelo de datos del proyecto: identificar las entidades involucradas, documentarlas mediante un diccionario de datos, y representar sus relaciones a través de un modelo Entidad-Relación y su correspondiente representación relacional, insumos que servirán de base para el desarrollo del script SQL y la implementación del sistema en etapas posteriores del curso.
+
+\pagebreak
+
+%################################################
+\section{\color{colorIPN}{Desarrollo}}
+
+\subsection{\textit{\color{colorESCOM}{Descripción de la problemática y solución propuesta}}}
+
+La falta de un sistema centralizado para el registro de eventos académicos extracurriculares provoca que la información de asistencia y participación de los estudiantes quede fragmentada, dificultando su consulta posterior y la generación de reconocimientos objetivos a la participación constante. La solución propuesta por el equipo consiste en una base de datos relacional que permita:
+
+\begin{itemize}
+	\item Registrar los eventos disponibles (talleres, conferencias, cursos), incluyendo su modalidad, cupo, fechas y nivel de dificultad.
+	\item Permitir que los usuarios se inscriban a los eventos y llevar un control de dicha inscripción.
+	\item Registrar la asistencia real de los usuarios inscritos, distinguiendo entre quien se inscribió y quien efectivamente asistió.
+	\item Almacenar evidencias de participación (constancias, capturas, archivos) asociadas a cada inscripción.
+	\item Otorgar insignias a los usuarios como reconocimiento por su nivel de participación, clasificadas a su vez por categorías.
+\end{itemize}
+
+Cabe señalar que, conforme a las indicaciones de la actividad, las entidades relacionadas con autenticación y autorización de usuarios no se contabilizan dentro de este modelo, ya que serán desarrolladas de forma obligatoria más adelante en el curso.
+
+\subsection{\textit{\color{colorESCOM}{Entidades identificadas}}}
+
+El proyecto contempla, hasta este avance, las siguientes entidades principales, descritas con mayor detalle en el diccionario de datos de la Sección \ref{sec:diccionario}:
+
+\begin{itemize}
+	\item \textbf{Usuario}: persona registrada en el sistema que puede inscribirse a eventos.
+	\item \textbf{Evento}: actividad académica disponible para inscripción (taller, conferencia, curso).
+	\item \textbf{Inscripción}: registro que vincula a un usuario con un evento al que decidió apuntarse.
+	\item \textbf{Asistencia}: constancia de que una inscripción efectivamente culminó con la presencia del usuario en el evento.
+	\item \textbf{Insignia}: reconocimiento otorgado a un usuario por su participación.
+	\item \textbf{Evidencia}: archivo o comprobante asociado a una inscripción que respalda la participación del usuario.
+\end{itemize}
+
+Adicionalmente, en el modelo Entidad-Relación (Sección \ref{sec:er}) se incorporó la entidad \textbf{Categoría}, utilizada para clasificar las insignias del sistema; su ficha en el diccionario de datos se completará en el siguiente avance del proyecto, una vez que el equipo defina con precisión sus atributos.
+
+Con esto, el proyecto contempla un total de 6 entidades plenamente documentadas (más la entidad Categoría en proceso de documentación), cumpliendo con el mínimo de 5 entidades solicitado, sin considerar las entidades de autenticación y autorización.
+
+\pagebreak
+
+\subsection{\textit{\color{colorESCOM}{Diccionario de datos}}}
+\label{sec:diccionario}
+
+A continuación se presenta el diccionario de datos elaborado por el equipo para cada una de las entidades documentadas hasta este avance.
+
+\begin{table}[H]
+	\centering
+	\begin{tabular}{p{2.6cm} | p{2.4cm} | p{1.3cm} | p{6.6cm}}\hline \hline
+		\textbf{Campo} & \textbf{Tipo} & \textbf{Llave} & \textbf{Descripción} \\ \hline \hline
+		Id & INT (auto) & PK & Identificador único del usuario \\ \hline
+		Nombre & VARCHAR(50) & -- & Nombre(s) del usuario \\ \hline
+		Apellido & VARCHAR(50) & -- & Apellidos del usuario \\ \hline
+		Correo & VARCHAR(100) & -- & Correo electrónico institucional \\ \hline
+		Fecha\_registro & DATE & -- & Fecha en la que el usuario creó su cuenta \\ \hline \hline
+	\end{tabular}
+	\caption{Diccionario de datos -- Tabla Usuario}
+	\label{tabla:usuario}
+\end{table}
+
+\begin{table}[H]
+	\centering
+	\begin{tabular}{p{2.6cm} | p{2.4cm} | p{1.3cm} | p{6.6cm}}\hline \hline
+		\textbf{Campo} & \textbf{Tipo} & \textbf{Llave} & \textbf{Descripción} \\ \hline \hline
+		Id & INT (auto) & PK & Identificador único del evento \\ \hline
+		Nombre & VARCHAR(100) & -- & Nombre del evento \\ \hline
+		Descripción & TEXT & -- & Detalles y temática principal del evento \\ \hline
+		Fecha\_inicio & DATETIME & -- & Fecha y hora del inicio del evento \\ \hline
+		Fecha\_fin & DATETIME & -- & Fecha y hora del fin del evento \\ \hline
+		Cupo & INT & -- & Límite de asistentes permitidos \\ \hline
+		Estado & VARCHAR(20) & -- & Estatus actual (ej. Activo, Finalizado, Cancelado) \\ \hline
+		Lugar & VARCHAR(100) & -- & Ubicación física o plataforma de la reunión \\ \hline
+		Modalidad & VARCHAR(30) & -- & Presencial, En línea o Híbrido \\ \hline
+		Dificultad & VARCHAR(30) & -- & Nivel requerido (ej. Básico, Intermedio, Avanzado) \\ \hline \hline
+	\end{tabular}
+	\caption{Diccionario de datos -- Tabla Evento}
+	\label{tabla:evento}
+\end{table}
+
+\begin{table}[H]
+	\centering
+	\begin{tabular}{p{2.6cm} | p{2.4cm} | p{1.3cm} | p{6.6cm}}\hline \hline
+		\textbf{Campo} & \textbf{Tipo} & \textbf{Llave} & \textbf{Descripción} \\ \hline \hline
+		Id & INT (auto) & PK & Identificador del registro de inscripción \\ \hline
+		id\_usuario & INT & FK & Conecta con el id de la tabla Usuario \\ \hline
+		id\_evento & INT & FK & Conecta con el id de la tabla Evento \\ \hline
+		fecha\_inscripcion & DATETIME & -- & Fecha y hora exacta en la que el usuario apartó su lugar \\ \hline
+		estado & VARCHAR(20) & -- & Estatus (ej. Confirmada, Lista de espera) \\ \hline \hline
+	\end{tabular}
+	\caption{Diccionario de datos -- Tabla Inscripción}
+	\label{tabla:inscripcion}
+\end{table}
+
+\begin{table}[H]
+	\centering
+	\begin{tabular}{p{2.6cm} | p{2.4cm} | p{1.3cm} | p{6.6cm}}\hline \hline
+		\textbf{Campo} & \textbf{Tipo} & \textbf{Llave} & \textbf{Descripción} \\ \hline \hline
+		Id & INT (auto) & PK & Identificador único del pase de lista \\ \hline
+		id\_inscripcion & INT & FK & Conecta con el id de la tabla Inscripción \\ \hline
+		fecha\_registro & DATETIME & -- & Fecha y hora exacta de entrada al evento \\ \hline
+		metodo\_verificacion & VARCHAR(50) & -- & Cómo se validó la entrada (ej. Código QR, Credencial) \\ \hline \hline
+	\end{tabular}
+	\caption{Diccionario de datos -- Tabla Asistencia}
+	\label{tabla:asistencia}
+\end{table}
+
+\begin{table}[H]
+	\centering
+	\begin{tabular}{p{2.6cm} | p{2.4cm} | p{1.3cm} | p{6.6cm}}\hline \hline
+		\textbf{Campo} & \textbf{Tipo} & \textbf{Llave} & \textbf{Descripción} \\ \hline \hline
+		Id & INT (auto) & PK & Identificador único de la insignia \\ \hline
+		Nombre & VARCHAR(50) & -- & Título de la medalla (ej. "Asistente Frecuente") \\ \hline
+		descripción & TEXT & -- & Razón o mérito por el cual se otorga \\ \hline
+		icono & VARCHAR(255) & -- & Ruta o enlace de la imagen gráfica de la insignia \\ \hline \hline
+	\end{tabular}
+	\caption{Diccionario de datos -- Tabla Insignia}
+	\label{tabla:insignia}
+\end{table}
+
+\begin{table}[H]
+	\centering
+	\begin{tabular}{p{2.6cm} | p{2.4cm} | p{1.3cm} | p{6.6cm}}\hline \hline
+		\textbf{Campo} & \textbf{Tipo} & \textbf{Llave} & \textbf{Descripción} \\ \hline \hline
+		Id & INT (auto) & PK & Identificador del registro de evidencia \\ \hline
+		id\_inscripcion & INT & FK & Conecta con el id de la tabla Inscripción \\ \hline
+		tipo & VARCHAR(30) & -- & Formato del comprobante (ej. PDF, JPG, Repositorio) \\ \hline
+		url & VARCHAR(255) & -- & Ruta de almacenamiento del archivo \\ \hline
+		descripcion & TEXT & -- & Notas adicionales proporcionadas por el alumno \\ \hline
+		fecha\_subida & DATE & -- & Fecha en la que se cargó la evidencia \\ \hline \hline
+	\end{tabular}
+	\caption{Diccionario de datos -- Tabla Evidencia}
+	\label{tabla:evidencia}
+\end{table}
+
+\textit{Nota:} tal como se muestra en el modelo E-R de la Sección \ref{sec:er} y en la representación relacional de la Sección \ref{sec:relacional}, el proyecto contempla además la entidad \textbf{Categoría} (para clasificar insignias) y ciertos atributos adicionales identificados durante el diseño del modelo (por ejemplo, \texttt{puntos} en Insignia, y los atributos \texttt{comentario}/\texttt{calificacion} de la relación de opinión sobre un evento). Estos elementos se integrarán formalmente al diccionario de datos en el siguiente avance del proyecto, una vez validados por el equipo completo.
+
+\pagebreak
+
+\subsection{\textit{\color{colorESCOM}{Modelo Entidad-Relación}}}
+\label{sec:er}
+
+La Figura \ref{fig:er} muestra el modelo Entidad-Relación elaborado por el equipo, utilizando notación de Chen (entidades como rectángulos, atributos como elipses y relaciones como rombos, con las cardinalidades correspondientes en cada extremo).
+
+\begin{figure}[H]
+	\includegraphics[width=\textwidth]{Entidad-relacion.jpeg}
+	\centering \linebreak \linebreak 
+	\caption{Modelo Entidad-Relación del proyecto}
+	\label{fig:er}
+\end{figure} \hfill
+
+Las relaciones identificadas entre las entidades son las siguientes:
+
+\begin{itemize}
+	\item \textbf{Usuario realiza Inscripción} (1:N): un usuario puede tener varias inscripciones a lo largo del tiempo, pero cada inscripción pertenece a un único usuario.
+	\item \textbf{Evento recibe Inscripción} (1:N): un evento puede recibir muchas inscripciones, y cada inscripción corresponde a un único evento.
+	\item \textbf{Inscripción registra Asistencia} (1:0..1): una inscripción puede tener, como máximo, un registro de asistencia asociado (el usuario pudo haberse inscrito sin haber asistido finalmente).
+	\item \textbf{Inscripción contiene Evidencia} (1:N): una inscripción puede tener asociadas varias evidencias de participación.
+	\item \textbf{Usuario obtiene Insignia} (M:N), con el atributo \texttt{fecha\_obtencion} en la propia relación: un usuario puede obtener varias insignias, y una misma insignia puede ser obtenida por varios usuarios.
+	\item \textbf{Insignia otorga / se relaciona con Evento} (M:N): una insignia puede estar vinculada a distintos eventos que contribuyen a obtenerla.
+	\item \textbf{Usuario opina sobre Evento} (M:N): un usuario puede opinar sobre varios eventos, y un evento puede recibir opiniones de varios usuarios.
+	\item \textbf{Insignia se clasifica en Categoría} (M:N): una insignia puede pertenecer a una o más categorías, y una categoría puede agrupar varias insignias.
+\end{itemize}
+
+\pagebreak
+
+\subsection{\textit{\color{colorESCOM}{Representación relacional}}}
+\label{sec:relacional}
+
+A partir del modelo Entidad-Relación, se elaboró la representación relacional de la base de datos (Figura \ref{fig:relacional}), en la cual las relaciones de tipo muchos a muchos (M:N) del modelo E-R --como \textit{obtiene}, \textit{opina}, \textit{otorga} y \textit{se clasifica en}-- se resolvieron mediante tablas intermedias (\texttt{USUARIO\_INSIGNIA}, \texttt{USUARIO\_OPINION}, \texttt{EVENTO\_INSIGNIA} y \texttt{EVENTO\_CATEGORIA}, respectivamente), cada una con una llave primaria compuesta formada por las llaves foráneas de las dos entidades que relaciona.
+
+\begin{figure}[H]
+	\includegraphics[width=\textwidth]{ModeloRelacional.jpeg}
+	\centering \linebreak \linebreak 
+	\caption{Representación relacional de la base de datos}
+	\label{fig:relacional}
+\end{figure} \hfill
+
+De la representación relacional destacan los siguientes puntos:
+
+\begin{itemize}
+	\item La tabla \texttt{INSCRIPCION} concentra las llaves foráneas \texttt{id\_usuario} e \texttt{id\_evento}, materializando la relación \textit{realiza}/\textit{recibe} entre Usuario y Evento.
+	\item La tabla \texttt{ASISTENCIA} utiliza \texttt{id\_inscripcion} como llave primaria y, al mismo tiempo, como llave foránea hacia \texttt{INSCRIPCION}, lo cual refleja directamente la cardinalidad 1:0..1 observada en el modelo E-R (a lo más un registro de asistencia por inscripción).
+	\item La tabla \texttt{EVIDENCIA} referencia a \texttt{INSCRIPCION} mediante \texttt{id\_inscripcion} como llave foránea, permitiendo varias evidencias por inscripción.
+	\item Las tablas intermedias \texttt{USUARIO\_INSIGNIA}, \texttt{USUARIO\_OPINION}, \texttt{EVENTO\_INSIGNIA} y \texttt{EVENTO\_CATEGORIA} resuelven las relaciones M:N del modelo conceptual, agregando en cada caso los atributos propios de la relación (por ejemplo, \texttt{fecha\_obtencion} en \texttt{USUARIO\_INSIGNIA}, o \texttt{comentario} y \texttt{calificacion} en \texttt{USUARIO\_OPINION}).
+\end{itemize}
+
+\pagebreak
+
+\subsection{\textit{\color{colorESCOM}{Script SQL}}}
+\label{sec:sql}
+
+\textit{Pendiente.} El script SQL de creación de la base de datos, definición de llaves primarias y foráneas, restricciones y poblado de tablas (con un mínimo de 3 registros por tabla) se encuentra en desarrollo y será incluido, junto con su evidencia de ejecución, en el siguiente avance del proyecto.
+
+\subsection{\textit{\color{colorESCOM}{Evidencias del trabajo realizado}}}
+
+Como evidencia de este primer avance, se presentan el modelo Entidad-Relación (Figura \ref{fig:er}) y la representación relacional (Figura \ref{fig:relacional}) elaborados por el equipo, junto con el diccionario de datos documentado en la Sección \ref{sec:diccionario}. La evidencia de ejecución del script SQL (creación de la base de datos y verificación del poblado de tablas) se incluirá en el siguiente avance, una vez elaborado dicho script.
+
+\pagebreak
+
+%################################################
+\section{\color{colorIPN}{Conclusiones}}
+
+En este primer avance, el equipo logró identificar con claridad la problemática a resolver --la falta de un registro centralizado de participación en eventos académicos extracurriculares-- y traducirla en un modelo de datos preliminar compuesto por 6 entidades plenamente documentadas en el diccionario de datos (Usuario, Evento, Inscripción, Asistencia, Insignia y Evidencia), superando el mínimo de 5 entidades solicitado sin contar las entidades de autenticación y autorización que se incorporarán más adelante en el curso.
+
+Durante la elaboración del modelo Entidad-Relación, uno de los principales aprendizajes fue reconocer la diferencia entre relaciones simples 1:N (como \textit{Usuario realiza Inscripción}) y relaciones M:N que requieren de un atributo propio (como \textit{Usuario obtiene Insignia}, con la fecha de obtención), y cómo estas últimas deben resolverse mediante tablas intermedias al pasar del modelo conceptual a la representación relacional. Precisamente al construir la representación relacional, el equipo detectó que algunos elementos --la entidad \texttt{Categoría}, el atributo \texttt{puntos} de Insignia, y los atributos de la relación \textit{opina}-- aún no estaban completamente documentados en el diccionario de datos original; esta inconsistencia se identificó como una dificultad a resolver antes del siguiente avance, quedando pendiente completar y homologar el diccionario de datos con lo definido en ambos diagramas, tal como lo exige la consistencia requerida por la actividad.
+
+Como siguiente paso, el equipo trabajará en la elaboración del script SQL de creación y poblado de la base de datos, así como en completar la documentación de las entidades y atributos pendientes identificados en este avance.
+
+\pagebreak
+
+%################################################
+
+\section{\color{colorIPN}{Referencias Bibliográficas}}
+\color{colorESCOM}{
+	\begin{thebibliography}{10}
+		\bibitem[Elmasri \& Navathe, 2017]{Elmasri2017}
+		R. Elmasri, S. B. Navathe.
+		\newblock {\em Fundamentals of Database Systems}, 7ma edición.
+		\newblock Pearson, 2017.
+
+		\bibitem[Date, 2004]{Date2004}
+		C. J. Date.
+		\newblock {\em An Introduction to Database Systems}, 8va edición.
+		\newblock Addison-Wesley, 2004.
+
+		\bibitem[Chen, 1976]{Chen1976}
+		Peter Pin-Shan Chen.
+		\newblock {\em The Entity-Relationship Model: Toward a Unified View of Data}
+		\newblock ACM Transactions on Database Systems, 1976.
+	\end{thebibliography}
+}
+
+\end{document}

@@ -1,6 +1,7 @@
 package mx.ipn.com.repository;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 
@@ -13,6 +14,9 @@ public interface InscripcionRepository extends JpaRepository<Inscripcion, Intege
 
     /** Inscripcion "activa" = cualquiera que no este CANCELADA. */
     boolean existsByUsuarioIdAndEventoIdAndEstadoNot(Integer idUsuario, Integer idEvento, EstadoInscripcion estado);
+
+    Optional<Inscripcion> findFirstByUsuarioIdAndEventoIdAndEstado(Integer idUsuario, Integer idEvento,
+                                                                   EstadoInscripcion estado);
 
     long countByEventoIdAndEstado(Integer idEvento, EstadoInscripcion estado);
 

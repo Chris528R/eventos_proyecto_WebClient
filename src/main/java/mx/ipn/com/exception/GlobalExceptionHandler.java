@@ -36,7 +36,10 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleValidation(MethodArgumentNotValidException ex) {
         Map<String, String> errors = new LinkedHashMap<>();
         for (FieldError fe : ex.getBindingResult().getFieldErrors()) {
-            errors.putIfAbsent(fe.getField(), fe.getDefaultMessage());
+            String mensaje = fe.isBindingFailure()
+                    ? "Valor invalido '" + fe.getRejectedValue() + "'"
+                    : fe.getDefaultMessage();
+            errors.putIfAbsent(fe.getField(), mensaje);
         }
         HttpStatus status = HttpStatus.BAD_REQUEST;
         ErrorResponse body = new ErrorResponse(

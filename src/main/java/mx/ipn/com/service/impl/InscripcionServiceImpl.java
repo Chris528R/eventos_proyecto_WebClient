@@ -1,5 +1,6 @@
 package mx.ipn.com.service.impl;
 
+import java.time.LocalDate;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
@@ -20,7 +21,9 @@ import mx.ipn.com.model.enums.EstadoInscripcion;
 import mx.ipn.com.repository.EventoRepository;
 import mx.ipn.com.repository.InscripcionRepository;
 import mx.ipn.com.repository.UsuarioRepository;
+import mx.ipn.com.service.EmailService;
 import mx.ipn.com.service.InscripcionService;
+import mx.ipn.com.util.AfterCommit;
 
 @Service
 @RequiredArgsConstructor
@@ -33,6 +36,7 @@ public class InscripcionServiceImpl implements InscripcionService {
     private final InscripcionRepository inscripcionRepository;
     private final UsuarioRepository usuarioRepository;
     private final EventoRepository eventoRepository;
+    private final EmailService emailService;
 
     @Override
     @Transactional
@@ -55,12 +59,22 @@ public class InscripcionServiceImpl implements InscripcionService {
             throw new BusinessRuleException("El evento ya no tiene cupo disponible");
         }
 
-        Inscripcion inscripcion = new Inscripcion();
-        inscripcion.setUsuario(usuario);
-        inscripcion.setEvento(evento);
+        // Si el alumno ya tuvo una inscripcion CANCELADA a este evento se reactiva (una fila por usuario/evento)
+        Inscripcion inscripcion = inscripcionRepository
+                .findFirstByUsuarioIdAndEventoIdAndEstado(usuario.getId(), evento.getId(), EstadoInscripcion.CANCELADA)
+                .orElseGet(() -> {
+                    Inscripcion nueva = new Inscripcion();
+                    nueva.setUsuario(usuario);
+                    nueva.setEvento(evento);
+                    return nueva;
+                });
         // Hay cupo y no hay duplicado: el lugar queda confirmado
         inscripcion.setEstado(EstadoInscripcion.CONFIRMADA);
-        return InscripcionResponseDTO.from(inscripcionRepository.save(inscripcion));
+        inscripcion.setFechaInscripcion(LocalDate.now());
+        inscripcion = inscripcionRepository.save(inscripcion);
+
+        AfterCommit.run(() -> emailService.enviarConfirmacionInscripcion(usuario, evento));
+        return InscripcionResponseDTO.from(inscripcion);
     }
 
     @Override

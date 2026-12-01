@@ -6,12 +6,16 @@ import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -44,8 +48,35 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(status).body(body);
     }
 
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ErrorResponse> handleUnreadable(HttpMessageNotReadableException ex) {
+        return build(HttpStatus.BAD_REQUEST, "El cuerpo de la solicitud es invalido o tiene un formato incorrecto");
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ErrorResponse> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
+        return build(HttpStatus.BAD_REQUEST,
+                "Valor invalido '" + ex.getValue() + "' para el parametro '" + ex.getName() + "'");
+    }
+
+    /** Respaldo ante carreras concurrentes que violan restricciones unique/FK de la BD. */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ErrorResponse> handleDataIntegrity(DataIntegrityViolationException ex) {
+        log.warn("Violacion de integridad de datos: {}", ex.getMostSpecificCause().getMessage());
+        return build(HttpStatus.CONFLICT, "La operacion viola una restriccion de integridad de datos");
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleGeneric(Exception ex) {
+        // Excepciones propias de Spring MVC (404 de ruta, 405, 415...) conservan su codigo HTTP
+        if (ex instanceof org.springframework.web.ErrorResponse springError) {
+            HttpStatusCode code = springError.getStatusCode();
+            HttpStatus status = HttpStatus.resolve(code.value());
+            String reason = status != null ? status.getReasonPhrase() : String.valueOf(code.value());
+            String detail = springError.getBody().getDetail();
+            return ResponseEntity.status(code)
+                    .body(new ErrorResponse(code.value(), reason, detail != null ? detail : reason));
+        }
         log.error("Error no controlado", ex);
         return build(HttpStatus.INTERNAL_SERVER_ERROR, "Ocurrió un error interno en el servidor");
     }

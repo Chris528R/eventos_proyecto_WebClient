@@ -1,0 +1,99 @@
+package mx.ipn.com.service.impl;
+
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Set;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import lombok.RequiredArgsConstructor;
+import mx.ipn.com.dto.InscripcionRequestDTO;
+import mx.ipn.com.dto.InscripcionResponseDTO;
+import mx.ipn.com.exception.BusinessRuleException;
+import mx.ipn.com.exception.ResourceNotFoundException;
+import mx.ipn.com.model.Evento;
+import mx.ipn.com.model.Inscripcion;
+import mx.ipn.com.model.Usuario;
+import mx.ipn.com.model.enums.EstadoEvento;
+import mx.ipn.com.model.enums.EstadoInscripcion;
+import mx.ipn.com.repository.EventoRepository;
+import mx.ipn.com.repository.InscripcionRepository;
+import mx.ipn.com.repository.UsuarioRepository;
+import mx.ipn.com.service.InscripcionService;
+
+@Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class InscripcionServiceImpl implements InscripcionService {
+
+    /** Estados de evento que ya no aceptan inscripciones. */
+    private static final Set<EstadoEvento> ESTADOS_CERRADOS = EnumSet.of(EstadoEvento.CANCELADO, EstadoEvento.FINALIZADO);
+
+    private final InscripcionRepository inscripcionRepository;
+    private final UsuarioRepository usuarioRepository;
+    private final EventoRepository eventoRepository;
+
+    @Override
+    @Transactional
+    public InscripcionResponseDTO inscribir(InscripcionRequestDTO dto) {
+        Usuario usuario = usuarioRepository.findById(dto.idUsuario())
+                .orElseThrow(() -> new ResourceNotFoundException("Usuario", dto.idUsuario()));
+        // Bloqueo pesimista: serializa inscripciones concurrentes al mismo evento para no rebasar el cupo
+        Evento evento = eventoRepository.findByIdForUpdate(dto.idEvento())
+                .orElseThrow(() -> new ResourceNotFoundException("Evento", dto.idEvento()));
+
+        if (ESTADOS_CERRADOS.contains(evento.getEstado())) {
+            throw new BusinessRuleException("El evento no acepta inscripciones (estado " + evento.getEstado() + ")");
+        }
+        if (inscripcionRepository.existsByUsuarioIdAndEventoIdAndEstadoNot(
+                usuario.getId(), evento.getId(), EstadoInscripcion.CANCELADA)) {
+            throw new BusinessRuleException("El usuario ya esta inscrito en este evento");
+        }
+        long ocupados = inscripcionRepository.countByEventoIdAndEstadoNot(evento.getId(), EstadoInscripcion.CANCELADA);
+        if (ocupados >= evento.getCupo()) {
+            throw new BusinessRuleException("El evento ya no tiene cupo disponible");
+        }
+
+        Inscripcion inscripcion = new Inscripcion();
+        inscripcion.setUsuario(usuario);
+        inscripcion.setEvento(evento);
+        // Hay cupo y no hay duplicado: el lugar queda confirmado
+        inscripcion.setEstado(EstadoInscripcion.CONFIRMADA);
+        return InscripcionResponseDTO.from(inscripcionRepository.save(inscripcion));
+    }
+
+    @Override
+    @Transactional
+    public InscripcionResponseDTO cancelar(Integer idInscripcion) {
+        Inscripcion inscripcion = buscar(idInscripcion);
+        if (inscripcion.getEstado() == EstadoInscripcion.CANCELADA) {
+            throw new BusinessRuleException("La inscripcion ya esta cancelada");
+        }
+        if (inscripcion.getEstado() == EstadoInscripcion.COMPLETADA || inscripcion.getAsistencia() != null) {
+            throw new BusinessRuleException("No se puede cancelar una inscripcion con asistencia registrada");
+        }
+        inscripcion.setEstado(EstadoInscripcion.CANCELADA);
+        return InscripcionResponseDTO.from(inscripcion);
+    }
+
+    @Override
+    public InscripcionResponseDTO obtenerPorId(Integer idInscripcion) {
+        return InscripcionResponseDTO.from(buscar(idInscripcion));
+    }
+
+    @Override
+    public List<InscripcionResponseDTO> historialPorUsuario(Integer idUsuario) {
+        if (!usuarioRepository.existsById(idUsuario)) {
+            throw new ResourceNotFoundException("Usuario", idUsuario);
+        }
+        return inscripcionRepository.findByUsuarioIdOrderByFechaInscripcionDesc(idUsuario).stream()
+                .map(InscripcionResponseDTO::from)
+                .toList();
+    }
+
+    private Inscripcion buscar(Integer id) {
+        return inscripcionRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Inscripcion", id));
+    }
+}

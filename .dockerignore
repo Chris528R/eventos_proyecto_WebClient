@@ -1,0 +1,23 @@
+# Artefactos de compilacion e IDE
+target/
+.git/
+.idea/
+.vscode/
+*.iml
+
+# Documentacion
+*.md
+
+# Secretos / variables de entorno
+.env
+.env.*
+*.env
+
+# Maven wrapper (la imagen de build ya trae Maven)
+.mvn/
+mvnw
+mvnw.cmd
+
+# Archivos del Dockerfile que no hacen falta dentro de la imagen
+Dockerfile
+.dockerignore

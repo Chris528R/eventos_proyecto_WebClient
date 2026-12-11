@@ -1,0 +1,584 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[left=2cm,right=2cm,top=2cm,bottom=2cm]{geometry}
+\usepackage[dvipsnames]{xcolor}
+\usepackage[fleqn]{mathtools}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{latexsym}
+\usepackage{graphicx}
+\usepackage{nccmath}
+\usepackage{multicol}
+\usepackage{listings}
+\usepackage{tasks}
+\usepackage{color}
+\usepackage{float}
+\usepackage{url}
+\usepackage{longtable}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish]{babel}
+
+\definecolor{colorIPN}{rgb}{0.5, 0.0,0.13}
+\definecolor{colorESCOM}{rgb}{0.0, 0.5,1.0}
+\graphicspath{ {imagenes/} }
+\setlength{\emergencystretch}{3em}
+
+\begin{document}
+	%#########################################################
+	\begin{titlepage}
+		\centering
+		{ \huge \bfseries \color{colorIPN}{Instituto Politécnico Nacional} \par}
+		{ \Large \bfseries  \color{colorESCOM}{Escuela Superior de Cómputo} \par }
+		\vspace{1cm}
+		{\huge\Large \color{colorIPN}{Web Client and Backend Development Frameworks}.\par}
+		\vspace{1.2cm}
+		{\huge\Large  \color{colorESCOM}{Segundo Avance del Proyecto: Backend desplegado en la nube}\par}
+		\vspace{0.8cm}
+		{\Large \color{colorESCOM}{Proyecto: Sistema Web de Gestión, Bitácora y Gamificación de Eventos Estudiantiles}\par}
+		\vspace{0.3cm}
+		{\Large\itshape \color{colorIPN}{Profesor: Dr. José Asunción Enríquez Zárate}\par} \hfill \break
+		\vspace{1.2cm}
+		{\Large\bfseries \color{colorIPN}{Integrantes del equipo} \par}
+		\vspace{0.3cm}
+		{\Large\itshape \color{colorIPN}{Barcenas Pineda Luca Alexander}\par} \hfill \break
+		{\Large\itshape \color{colorIPN}{Rodriguez Mendoza Christopher}\par} \hfill \break
+		\vspace{1cm}
+		{\Large\itshape \color{colorIPN}{7CM2} \par}
+		{\large \color{colorIPN}{Carpeta con los entregables (script SQL y credenciales):}\par}
+		\vspace{0.2cm}
+		{\small \url{https://drive.google.com/drive/folders/13jdRfPIic3M0fVgCb8YCmZOIJB813kwU?usp=sharing}\par}
+		\vfill
+		{\large \color{colorIPN}{\today}\par}
+		\vfill
+	\end{titlepage}
+
+	\renewcommand\lstlistingname{Código}
+	\renewcommand\lstlistlistingname{Índice de códigos}
+
+	\lstset{
+		basicstyle=\small\ttfamily,
+		numbers=left,
+		numberstyle=\tiny,
+		frame=tb,
+		tabsize=4,
+		columns=fixed,
+		showstringspaces=false,
+		showtabs=false,
+		keepspaces,
+		breaklines=true,
+		commentstyle=\color{Violet},
+		keywordstyle=\color{colorIPN} \bfseries,
+		stringstyle=\color{colorESCOM},
+		literate=
+		{á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+		{Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+		{ñ}{{\~n}}1 {Ñ}{{\~N}}1 {ü}{{\"u}}1
+		{¡}{{!`}}1 {¿}{{?`}}1 {→}{{$\rightarrow$}}1
+	}
+
+	\tableofcontents
+	\pagebreak
+	\listoffigures
+	\listoftables
+	\lstlistoflistings
+	\pagenumbering {arabic}
+
+	\pagebreak
+
+	%################################################
+	\section{\color{colorIPN}{Introducción}}
+
+	En el primer avance se planteó la problemática de la gestión de actividades extracurriculares en las instituciones de educación superior: la información de los eventos está dispersa, no existe un registro confiable de la participación de los estudiantes y no hay mecanismos que reconozcan su esfuerzo. Como respuesta se diseñó el modelo de datos de un \textbf{Sistema Web de Gestión, Bitácora y Gamificación de Eventos Estudiantiles}, con 7 entidades principales y 4 tablas de relación.
+
+	En este segundo avance el diseño conceptual se convierte en una aplicación funcional. Se construyó el \textit{backend} del sistema, una API REST llamada \textbf{School Events \& Badges API}, desarrollada con Spring Boot, que implementa la lógica de negocio completa sobre las entidades del modelo: catálogo de eventos con filtros, inscripciones con control de cupo, registro de asistencia, evidencias de participación, reseñas y otorgamiento automático de insignias.
+
+	La base de datos se migró de un entorno local a una instancia de \textbf{YugabyteDB Aeon} en la nube. Además, se integraron dos servicios de infraestructura: el almacenamiento y la recuperación de archivos de evidencia, y el envío automático de correos electrónicos mediante el servidor SMTP de Gmail. Toda la API se documentó con \textbf{Swagger UI} (springdoc-openapi) y se publicó en un servidor remoto, accesible mediante una URL pública.
+
+	\subsection{ \color{colorESCOM}{Objetivos}}
+	\begin{itemize}
+		\item Desplegar y administrar la base de datos relacional del proyecto en YugabyteDB.
+		\item Construir una API REST que implemente la lógica de negocio de las entidades definidas en el primer avance.
+		\item Documentar automáticamente la API con la especificación OpenAPI mediante Swagger.
+		\item Integrar la subida y descarga de archivos y el envío de correos con Gmail SMTP.
+		\item Publicar el \textit{backend} en una plataforma en la nube con una URL pública.
+	\end{itemize}
+
+	\subsection{ \color{colorESCOM}{Datos de acceso del proyecto}}
+
+	\begin{table}[H]
+		\centering
+		\begin{tabular}{p{4cm} p{11cm}}
+			\toprule
+			\textbf{Elemento} & \textbf{Dirección} \\
+			\midrule
+			API desplegada & \url{https://gestion-eventos-99fe.foundathyon.dev/api/v1} \\
+			Swagger UI & \url{https://gestion-eventos-99fe.foundathyon.dev/swagger-ui/index.html} \\
+			Especificación OpenAPI & \url{https://gestion-eventos-99fe.foundathyon.dev/v3/api-docs} \\
+			Repositorio & \url{https://github.com/Chris528R/eventos_proyecto_WebClient} \\
+			Autenticación & No requerida en esta fase (no se necesita usuario de prueba) \\
+			\bottomrule
+		\end{tabular}
+		\caption{Direcciones de acceso al proyecto}
+		\label{tab:accesos}
+	\end{table}
+
+	\pagebreak
+
+	%################################################
+	\section{\color{colorIPN}{Arquitectura del sistema}}
+
+	\subsection{\textit{\color{colorESCOM}{Tecnologías utilizadas}}}
+
+	\begin{table}[H]
+		\centering
+		\begin{tabular}{p{4.5cm} p{10.5cm}}
+			\toprule
+			\textbf{Componente} & \textbf{Tecnología} \\
+			\midrule
+			Lenguaje & Java 17 \\
+			Framework & Spring Boot 4.2.0 (Spring Framework 7) \\
+			Persistencia & Spring Data JPA con Hibernate 7 \\
+			Base de datos & YugabyteDB Aeon (YSQL, compatible con PostgreSQL) \\
+			Documentación & springdoc-openapi 3.2.1 (Swagger UI) \\
+			Correo & Spring Mail con Gmail SMTP \\
+			Seguridad & Spring Security 7 (CORS, API sin estado) \\
+			Validación & Bean Validation (Jakarta Validation) \\
+			Utilidades & Lombok \\
+			Contenedor & Docker (imagen multietapa) \\
+			Despliegue & Foundathyon con GitHub Actions \\
+			\bottomrule
+		\end{tabular}
+		\caption{Tecnologías del \textit{backend}}
+		\label{tab:tecnologias}
+	\end{table}
+	
+	\subsection{\textit{\color{colorESCOM}{Arquitectura desplegada}}}
+
+	El sistema sigue una arquitectura en capas. Las peticiones de los clientes llegan por HTTPS a la aplicación Spring Boot, que se ejecuta dentro de un contenedor Docker en Foundathyon. Spring Security aplica las reglas de CORS y de acceso; los \textbf{controladores} reciben la petición y validan los datos de entrada; los \textbf{servicios} aplican las reglas de negocio, y los \textbf{repositorios} acceden a YugabyteDB mediante JDBC con conexión cifrada (SSL). Cuando una operación lo requiere, los servicios solicitan el envío de un correo, que se realiza de manera asíncrona a través del servidor SMTP de Gmail.
+
+	\begin{figure}[H]
+		\includegraphics[width=\textwidth]{arquitectura.png}
+		\centering \linebreak \linebreak
+		\caption{Arquitectura del sistema desplegado}
+		\label{img:arquitectura}
+	\end{figure} \hfill
+	
+	\pagebreak
+	\subsection{\textit{\color{colorESCOM}{Estructura del proyecto}}}
+
+	El código fuente se organiza en paquetes según la responsabilidad de cada clase:
+
+	\begin{lstlisting}[caption={Estructura de paquetes del proyecto}, label={lst:estructura}]
+src/main/java/mx/ipn/com
+|-- config/        # OpenAPI (Swagger) y CORS
+|-- controller/    # Controladores REST (/api/v1/...)
+|-- dto/           # DTOs de entrada y salida (records con validaciones)
+|-- exception/     # Excepciones de negocio y manejador global de errores
+|-- model/         # Entidades JPA y enums
+|-- repository/    # Repositorios Spring Data (+ spec/ para filtros dinamicos)
+|-- security/      # SecurityFilterChain y CORS
+|-- service/       # Interfaces de servicio
+|   `-- impl/      # Implementaciones con la logica de negocio
+`-- util/          # Acciones despues del commit de la transaccion
+
+src/main/resources
+|-- application.properties
+`-- db/seed_data.sql
+	\end{lstlisting}
+
+	\begin{itemize}
+		\item \textbf{Entidades (\texttt{model})}: clases JPA que representan las tablas del modelo relacional. Los estados, modalidades, dificultades y tipos se modelan como \texttt{enum} y se guardan como texto.
+		\item \textbf{DTOs}: objetos de entrada y salida, separados de las entidades, para no exponer la estructura interna y para validar los datos con anotaciones como \texttt{@NotBlank}, \texttt{@Email} o \texttt{@Min}.
+		\item \textbf{Repositorios}: interfaces de Spring Data JPA. Para el filtrado de eventos se utilizan \textit{Specifications}, que permiten combinar filtros opcionales.
+		\item \textbf{Servicios}: concentran las reglas de negocio y el manejo de transacciones.
+		\item \textbf{Manejador global de errores}: traduce las excepciones a respuestas JSON con un formato uniforme y códigos HTTP adecuados (400, 404, 409, 413, 500).
+	\end{itemize}
+
+	\pagebreak
+
+	%################################################
+	\section{\color{colorIPN}{Persistencia en la nube}}
+
+	\subsection{\textit{\color{colorESCOM}{Instancia en YugabyteDB}}}
+
+	La base de datos se migró a un clúster \textit{Sandbox} de YugabyteDB Aeon, alojado en AWS (región us-east-1). Como la API YSQL de YugabyteDB es compatible con PostgreSQL, el proyecto se conecta con el controlador JDBC de PostgreSQL y el dialecto \texttt{PostgreSQLDialect} de Hibernate, sin cambios en el código de acceso a datos.
+
+	Las credenciales no se escriben en el repositorio: la aplicación las toma de variables de entorno, que se configuran en la plataforma de despliegue.
+
+	\begin{lstlisting}[caption={Configuración de la base de datos en \texttt{application.properties}}, label={lst:propsdb}]
+spring.datasource.url=${DB_URL}
+spring.datasource.username=${DB_USERNAME}
+spring.datasource.password=${DB_PASSWORD}
+
+spring.jpa.hibernate.ddl-auto=${JPA_DDL_AUTO:update}
+spring.jpa.show-sql=${JPA_SHOW_SQL:false}
+spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.PostgreSQLDialect
+	\end{lstlisting}
+
+	\subsection{\textit{\color{colorESCOM}{Credenciales de acceso a la base de datos}}}
+
+	\begin{table}[H]
+		\centering
+		\begin{tabular}{p{4cm} p{11cm}}
+			\toprule
+			\textbf{Parámetro} & \textbf{Valor} \\
+			\midrule
+			Host & \url{us-east-1.3bfb8291-3844-46f8-9142-6c95415a3b9c.aws.yugabyte.cloud} \\
+			Puerto & \texttt{5433} \\
+			Base de datos & \texttt{yugabyte} \\
+			Usuario & \texttt{admin} \\
+			Contraseña & Ver \texttt{credenciales\_acceso\_y\_links.txt} \\
+			SSL & Requerido (\texttt{sslmode=require}) \\
+			URL JDBC & \url{jdbc:postgresql://<host>:5433/yugabyte?ssl=true&sslmode=require} \\
+			\bottomrule
+		\end{tabular}
+		\caption{Datos de conexión a la instancia de YugabyteDB}
+		\label{tab:credenciales}
+	\end{table}
+
+	Para conectarse desde un equipo externo es necesario que su dirección IP esté registrada en la lista de acceso (\textit{IP Allow List}) del clúster.
+
+	\subsection{\textit{\color{colorESCOM}{Cambios en el modelo de datos}}}
+
+	El modelo del primer avance se conservó, con un único cambio: para cumplir con el requerimiento de almacenamiento de archivos, la tabla \texttt{EVIDENCIA} ahora guarda el archivo dentro de la base de datos. Se agregaron tres columnas:
+
+	\begin{table}[H]
+		\centering
+		\begin{tabular}{p{3.2cm} p{2.8cm} p{9cm}}
+			\toprule
+			\textbf{Columna} & \textbf{Tipo} & \textbf{Descripción} \\
+			\midrule
+			\texttt{nombre\_archivo} & VARCHAR(255) & Nombre original del archivo subido. \\
+			\texttt{tipo\_contenido} & VARCHAR(255) & Tipo MIME (por ejemplo \texttt{application/pdf} o \texttt{image/png}), usado para mostrar el archivo correctamente al descargarlo. \\
+			\texttt{contenido} & BYTEA & Contenido binario del archivo (máximo 10 MB). \\
+			\bottomrule
+		\end{tabular}
+		\caption{Columnas agregadas a la tabla EVIDENCIA}
+		\label{tab:cambiosEvidencia}
+	\end{table}
+
+	Además, la columna \texttt{url} ahora apunta al \textit{endpoint} de descarga de la propia API (\url{/api/v1/evidencias/{id}/archivo}). Se eligió el tipo \texttt{BYTEA} en lugar de los \textit{Large Objects} de PostgreSQL por compatibilidad con YugabyteDB. Los valores permitidos de los estados, modalidades, dificultades y tipos de evidencia se controlan con restricciones \texttt{CHECK} generadas a partir de los \texttt{enum} de Java.
+
+	\begin{figure}[H]
+		\includegraphics[width=0.82\textwidth]{ModeloRelacionalV2.png}
+		\centering \linebreak \linebreak
+		\caption{Modelo relacional final (en amarillo, las columnas nuevas)}
+		\label{img:modeloRelacional}
+	\end{figure} \hfill
+
+	\subsection{\textit{\color{colorESCOM}{Script SQL actualizado}}}
+
+	Se entrega el archivo \texttt{script\_db.sql} con dos partes: el DDL de creación de las 11 tablas, equivalente al esquema que genera Hibernate a partir de las entidades, y el DML con los datos de prueba cargados en la instancia. Las entidades principales (\texttt{usuario}, \texttt{evento}, \texttt{categoria} e \texttt{insignia}) tienen 3 registros y las secundarias 5 registros cada una. A continuación se muestra como ejemplo la tabla \texttt{evidencia}:
+
+	\begin{lstlisting}[language=SQL, caption={Definición de la tabla \texttt{evidencia}}, label={lst:ddlEvidencia}]
+CREATE TABLE IF NOT EXISTS evidencia (
+    id              INTEGER GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    id_inscripcion  INTEGER      NOT NULL REFERENCES inscripcion (id),
+    tipo            VARCHAR(30)  NOT NULL
+        CHECK (tipo IN ('IMAGEN', 'DOCUMENTO', 'VIDEO', 'ENLACE', 'OTRO')),
+    url             VARCHAR(500) NOT NULL,
+    descripcion     TEXT,
+    nombre_archivo  VARCHAR(255),
+    tipo_contenido  VARCHAR(255),
+    contenido       BYTEA,
+    fecha_subida    DATE         NOT NULL
+);
+	\end{lstlisting}
+
+	\pagebreak
+
+	%################################################
+	\section{\color{colorIPN}{Desarrollo del backend}}
+
+	\subsection{\textit{\color{colorESCOM}{Endpoints de la API}}}
+
+	Todos los \textit{endpoints} tienen como base \texttt{/api/v1} e intercambian datos en formato JSON, excepto la subida de evidencias, que utiliza \texttt{multipart/form-data}.
+
+	\begin{longtable}{p{2.6cm} p{6.4cm} p{6cm}}
+		\toprule
+		\textbf{Método} & \textbf{Ruta} & \textbf{Descripción} \\
+		\midrule
+		\endhead
+		\multicolumn{3}{l}{\textit{\color{colorESCOM}{Catálogos}}} \\
+		GET, POST & \texttt{/usuarios} & Listar / crear usuarios \\
+		GET, PUT, DELETE & \texttt{/usuarios/\{id\}} & Consultar / actualizar / eliminar \\
+		GET, POST & \texttt{/categorias} & Listar / crear categorías \\
+		GET, PUT, DELETE & \texttt{/categorias/\{id\}} & Consultar / actualizar / eliminar \\
+		GET, POST & \texttt{/insignias} & Listar / crear insignias \\
+		GET, PUT, DELETE & \texttt{/insignias/\{id\}} & Consultar / actualizar / eliminar \\
+		\multicolumn{3}{l}{\textit{\color{colorESCOM}{Eventos}}} \\
+		GET & \texttt{/eventos} & Listar con filtros opcionales: \texttt{categoriaId}, \texttt{modalidad}, \texttt{dificultad}, \texttt{estado} \\
+		POST & \texttt{/eventos} & Crear evento con sus categorías e insignias \\
+		GET, PUT, DELETE & \texttt{/eventos/\{id\}} & Consultar / actualizar / eliminar \\
+		\multicolumn{3}{l}{\textit{\color{colorESCOM}{Participación}}} \\
+		POST & \texttt{/inscripciones} & Inscribir a un usuario en un evento \\
+		GET & \texttt{/inscripciones/\{id\}} & Consultar una inscripción \\
+		PATCH & \texttt{/inscripciones/\{id\}/cancelar} & Cancelar una inscripción \\
+		GET & \texttt{/inscripciones/usuario/\{idUsuario\}} & Historial de un alumno \\
+		POST & \texttt{/asistencias} & Registrar asistencia y otorgar insignias \\
+		GET & \texttt{/asistencias/\{idInscripcion\}} & Consultar asistencia \\
+		POST & \texttt{/resenas} & Publicar una reseña (calificación 1 a 5) \\
+		GET & \texttt{/resenas/evento/\{idEvento\}} & Reseñas de un evento \\
+		\multicolumn{3}{l}{\textit{\color{colorESCOM}{Evidencias}}} \\
+		POST & \texttt{/evidencias} & Subir un archivo de evidencia \\
+		GET & \texttt{/evidencias/inscripcion/\{id\}} & Metadatos de las evidencias de una inscripción \\
+		GET & \texttt{/evidencias/\{id\}/archivo} & Ver o descargar el archivo \\
+		DELETE & \texttt{/evidencias/\{id\}} & Eliminar una evidencia \\
+		\multicolumn{3}{l}{\textit{\color{colorESCOM}{Notificaciones}}} \\
+		POST & \texttt{/notificaciones/test} & Enviar un correo de prueba \\
+		\bottomrule
+		\caption{Endpoints de la API}
+		\label{tab:endpoints}
+	\end{longtable}
+
+	\subsection{\textit{\color{colorESCOM}{Reglas de negocio}}}
+
+	La lógica de negocio se implementa en la capa de servicios. Las principales reglas son:
+
+	\begin{itemize}
+		\item \textbf{Unicidad}: el correo de los usuarios y el nombre de las categorías e insignias no se repiten, sin distinguir mayúsculas.
+		\item \textbf{Inscripción}: el usuario y el evento deben existir, el evento no puede estar \texttt{CANCELADO} ni \texttt{FINALIZADO}, el alumno no puede tener otra inscripción activa al mismo evento y debe haber cupo. La inscripción se crea como \texttt{CONFIRMADA}; si el alumno la había cancelado antes, se reactiva en lugar de duplicarse.
+		\item \textbf{Cupo}: un bloqueo pesimista sobre el evento evita que inscripciones simultáneas rebasen el cupo, y no se permite reducir el cupo por debajo de los lugares ocupados.
+		\item \textbf{Asistencia}: solo se registra para inscripciones \texttt{CONFIRMADA} y una sola vez. Una inscripción con asistencia ya no puede cancelarse.
+		\item \textbf{Gamificación}: al registrar la asistencia se otorgan al alumno las insignias del evento que aún no tiene.
+		\item \textbf{Reseñas}: una por usuario y evento.
+		\item \textbf{Eliminación}: no se puede borrar una categoría o insignia en uso; al borrar un usuario o un evento se eliminan en cascada sus registros dependientes.
+	\end{itemize}
+
+	\subsection{\textit{\color{colorESCOM}{Gestión de archivos}}}
+
+	Las evidencias de participación se suben con una petición \texttt{multipart/form-data} que incluye el identificador de la inscripción, el tipo de evidencia, una descripción y el archivo (máximo 10 MB). El servicio valida que el archivo no esté vacío y que la inscripción exista y no esté cancelada, y después guarda el contenido en la columna \texttt{BYTEA} junto con su nombre y tipo MIME.
+
+	\begin{lstlisting}[language=Java, caption={Almacenamiento de la evidencia en \texttt{EvidenciaServiceImpl}}, label={lst:subir}]
+Evidencia evidencia = new Evidencia();
+evidencia.setInscripcion(inscripcion);
+evidencia.setTipo(tipo);
+evidencia.setDescripcion(StringUtils.hasText(descripcion) ? descripcion.trim() : null);
+evidencia.setNombreArchivo(limpiarNombre(archivo.getOriginalFilename()));
+evidencia.setTipoContenido(StringUtils.hasText(archivo.getContentType())
+        ? archivo.getContentType() : MediaType.APPLICATION_OCTET_STREAM_VALUE);
+evidencia.setContenido(leerBytes(archivo));
+evidencia.setUrl("/api/v1/evidencias/archivo");
+evidencia = evidenciaRepository.saveAndFlush(evidencia);
+evidencia.setUrl(URL_DESCARGA.formatted(evidencia.getId()));
+	\end{lstlisting}
+
+	Para recuperar el archivo se usa \texttt{GET /evidencias/\{id\}/archivo}. Los PDF, imágenes y videos se muestran directamente en el navegador; cualquier otro tipo (HTML, SVG, etc.) se fuerza como descarga para evitar que un archivo subido ejecute código. Los listados devuelven solo los metadatos, sin el contenido binario, para no cargar los archivos en memoria innecesariamente.
+
+	\subsection{\textit{\color{colorESCOM}{Envío de correos electrónicos}}}
+
+	El envío de correos se configuró con Spring Mail y el servidor SMTP de Gmail (puerto 587 con STARTTLS). La cuenta remitente se autentica con una \textit{contraseña de aplicación} de Google, que se proporciona por variables de entorno.
+
+	\begin{lstlisting}[caption={Configuración de Gmail SMTP}, label={lst:mail}]
+spring.mail.host=smtp.gmail.com
+spring.mail.port=587
+spring.mail.username=${MAIL_USERNAME:}
+spring.mail.password=${MAIL_PASSWORD:}
+spring.mail.properties.mail.smtp.auth=true
+spring.mail.properties.mail.smtp.starttls.enable=true
+	\end{lstlisting}
+
+	El sistema envía correos HTML automáticamente en dos situaciones:
+	\begin{itemize}
+		\item \textbf{Confirmación de inscripción}: con la fecha, el lugar y la modalidad del evento.
+		\item \textbf{Insignias obtenidas}: al registrar la asistencia, con la lista de insignias nuevas y los puntos ganados.
+	\end{itemize}
+
+	Los correos se envían de forma asíncrona (\texttt{@Async}) y solo después de que la transacción se confirma en la base de datos, de modo que no se notifica una operación que finalmente no se guardó. Un fallo en el servidor de correo se registra en el log, pero no interrumpe la operación del usuario. Adicionalmente, el \textit{endpoint} \texttt{POST /notificaciones/test} permite enviar un correo de prueba para verificar la configuración.
+
+	\begin{lstlisting}[language=Java, caption={Envío del correo después del commit en \texttt{InscripcionServiceImpl}}, label={lst:aftercommit}]
+AfterCommit.run(() -> emailService.enviarConfirmacionInscripcion(usuario, evento));
+	\end{lstlisting}
+
+	\subsection{\textit{\color{colorESCOM}{Documentación con Swagger}}}
+
+	La documentación se genera automáticamente con la dependencia \texttt{springdoc-openapi-starter-webmvc-ui}. Cada controlador se agrupa con \texttt{@Tag} y cada operación se describe con \texttt{@Operation}; los parámetros y los formatos de respuesta se obtienen de los DTOs y de sus validaciones.
+
+	\begin{lstlisting}[language=Java, caption={Configuración de OpenAPI}, label={lst:openapi}]
+@Bean
+public OpenAPI schoolEventsOpenAPI() {
+    return new OpenAPI()
+            .info(new Info()
+                    .title("School Events & Badges API")
+                    .version("1.0.0")
+                    .description("API para la gestión de eventos estudiantiles: inscripciones, "
+                            + "bitácora de asistencia y evidencias, y gamificación mediante insignias."));
+}
+	\end{lstlisting}
+
+	\pagebreak
+
+	%################################################
+	\section{\color{colorIPN}{Despliegue y publicación}}
+
+	\subsection{\textit{\color{colorESCOM}{Contenedor Docker}}}
+
+	La aplicación se empaqueta con un \texttt{Dockerfile} multietapa: la primera etapa compila el proyecto con Maven y JDK 17, y la segunda ejecuta el archivo \texttt{.jar} sobre una imagen ligera que solo contiene el JRE, con un usuario sin privilegios.
+
+	\begin{lstlisting}[caption={Etapa de ejecución del \texttt{Dockerfile}}, label={lst:docker}]
+FROM eclipse-temurin:17-jre-alpine
+WORKDIR /app
+RUN addgroup -S spring && adduser -S spring -G spring
+COPY --from=build --chown=spring:spring /app/target/*.jar app.jar
+USER spring
+ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75.0 -XX:+ExitOnOutOfMemoryError"
+EXPOSE 8080
+ENTRYPOINT ["java", "-jar", "/app/app.jar"]
+	\end{lstlisting}
+
+	\subsection{\textit{\color{colorESCOM}{Publicación en Foundathyon}}}
+
+	El \textit{backend} se publicó en la plataforma Foundathyon. El despliegue es continuo: un \textit{workflow} de GitHub Actions se ejecuta con cada \texttt{push} a la rama \texttt{main}, construye la imagen y la publica en el servicio. La aplicación respeta la variable \texttt{PORT} que asigna la plataforma y los encabezados \texttt{X-Forwarded-*} del balanceador, por lo que Swagger genera correctamente las URLs con HTTPS.
+
+	\begin{lstlisting}[caption={Workflow de despliegue \texttt{.github/workflows/foundathyon.yml}}, label={lst:workflow}]
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main"]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: fundathyon/deploy-action@v1
+        with:
+          organization: "99fe"
+          service: "eventos-proyecto-webclient"
+          token: ${{ secrets.FOUNDATHYON_REGISTRY_TOKEN }}
+          registry: "registry.foundathyon.dev"
+          url: "https://gestion-eventos-99fe.foundathyon.dev"
+	\end{lstlisting}
+
+	Las variables de entorno \texttt{DB\_URL}, \texttt{DB\_USERNAME}, \texttt{DB\_PASSWORD}, \texttt{MAIL\_USERNAME} y \texttt{MAIL\_PASSWORD} se configuraron en el panel del servicio, de modo que ninguna credencial queda en el repositorio.
+
+	En la Figura \ref{img:despliegue} se muestra la ejecución del \textit{workflow} en GitHub Actions: el \textit{job} \texttt{deploy} terminó exitosamente en 2 minutos y 27 segundos, con todos sus pasos completados (descarga del código, construcción y publicación de la imagen en Foundathyon).
+
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.85\textwidth]{despliegue.png}
+		\caption{Despliegue del \textit{backend} en Foundathyon}
+		\label{img:despliegue}
+	\end{figure} \hfill
+
+	\pagebreak
+
+	%################################################
+	\section{\color{colorIPN}{Resultados}}
+
+	\subsection{\color{colorESCOM}{Swagger UI}}
+
+	La documentación queda disponible públicamente en la URL del despliegue, con los \textit{endpoints} agrupados por recurso: Asistencias, Categorías, Eventos, Evidencias, Inscripciones, Insignias, Notificaciones, Reseñas y Usuarios. En la Figura \ref{img:swagger} se observan el título y la versión de la API, el servidor generado con HTTPS y la lista completa de operaciones, cada una con su método HTTP, su ruta y una breve descripción.
+
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.68\textwidth]{swagger_general_uno.png}\\[0.3cm]
+		\includegraphics[width=0.68\textwidth]{swagger_general_dos.png}
+		\caption{Swagger UI de la API desplegada}
+		\label{img:swagger}
+	\end{figure} \hfill
+	
+	\pagebreak
+	Como prueba, se ejecutó \texttt{GET /api/v1/eventos} desde Swagger UI sin aplicar filtros. El servidor respondió con el código \texttt{200} y la lista de eventos almacenados en YugabyteDB, cada uno con sus categorías e insignias (Figura \ref{img:swaggerEventos}).
+
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.72\textwidth]{swagger_eventos.png}
+		\caption{Consulta de eventos desde Swagger UI}
+		\label{img:swaggerEventos}
+	\end{figure} \hfill
+
+	\subsection{\color{colorESCOM}{Subida y recuperación de archivos}}
+
+	Para probar la gestión de archivos se subió una imagen (\texttt{CertificadoEjemplo.png}) como evidencia de tipo \texttt{IMAGEN} para la inscripción 1, mediante \texttt{POST /api/v1/evidencias}. La API respondió con el código \texttt{201 Created} y los metadatos de la evidencia: su identificador, el nombre y tipo MIME del archivo, la fecha de subida y la URL de descarga \texttt{/api/v1/evidencias/201/archivo} (Figura \ref{img:subida}).
+
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.72\textwidth]{evidencia_subida.png}
+		\caption{Subida de una evidencia}
+		\label{img:subida}
+	\end{figure} \hfill
+
+	Al abrir esa URL en el navegador, la API recupera el contenido de la columna \texttt{BYTEA} y, como se trata de una imagen PNG, la muestra directamente en lugar de descargarla (Figura \ref{img:descarga}).
+
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.66\textwidth]{evidencia_archivo.png}
+		\caption{Recuperación del archivo de evidencia}
+		\label{img:descarga}
+	\end{figure} \hfill
+
+	\subsection{\color{colorESCOM}{Envío de correos}}
+
+	Para verificar la configuración de Gmail SMTP se ejecutó \texttt{POST /api/v1/notificaciones/test} con una dirección de destino. La API respondió con el código \texttt{200} y un mensaje que confirma el envío (Figura \ref{img:peticionCorreo}).
+
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.72\textwidth]{correo_peticion.png}
+		\caption{Petición que dispara el envío de correo}
+		\label{img:peticionCorreo}
+	\end{figure} \hfill
+
+	El correo llegó a la bandeja de entrada de Gmail en formato HTML, enviado desde la cuenta configurada en el sistema y con cifrado TLS, como se observa en los detalles del mensaje (Figura \ref{img:correo}).
+
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.8\textwidth]{correo_recibido.png}
+		\caption{Correo recibido}
+		\label{img:correo}
+	\end{figure} \hfill
+
+	\pagebreak
+
+	%################################################
+	\section{\color{colorIPN}{Conclusiones}}
+
+	En este avance el proyecto pasó de un modelo de datos a un \textit{backend} funcional y accesible desde internet. La separación en capas (controladores, servicios y repositorios) permitió concentrar las reglas de negocio en un solo lugar, como el control de cupo, la validación de estados de las inscripciones o el otorgamiento automático de insignias, y mantener los controladores simples.
+
+	La migración a YugabyteDB mostró la ventaja de usar una base de datos compatible con PostgreSQL: bastó con cambiar la URL de conexión. Sin embargo, también fue necesario adaptar algunos detalles, como guardar los archivos en una columna \texttt{BYTEA} en lugar de usar \textit{Large Objects}. Del mismo modo, la integración con Gmail evidenció la importancia de enviar los correos de forma asíncrona y solo después de confirmar la transacción, para que un fallo externo no afecte la operación del usuario.
+
+	Por último, Swagger facilitó tanto la documentación como las pruebas de la API, y el despliegue con Docker y GitHub Actions permitió que cada cambio en la rama principal se publique automáticamente. Mantener las credenciales en variables de entorno fue clave para publicar el código en un repositorio sin exponer datos sensibles. Como siguiente paso queda pendiente proteger los \textit{endpoints} mediante autenticación con JWT y desarrollar el \textit{frontend} que consumirá esta API.
+
+	\pagebreak
+
+	%################################################
+	\section{\color{colorIPN}{Referencias Bibliográficas}}
+	\color{colorESCOM}{
+		\begin{thebibliography}{10}
+			\bibitem[Spring, 2026a]{SpringBoot}
+			VMware Tanzu.
+			\newblock {\em Spring Boot Reference Documentation}.
+			\newblock \url{https://docs.spring.io/spring-boot}
+
+			\bibitem[Spring, 2026b]{SpringData}
+			VMware Tanzu.
+			\newblock {\em Spring Data JPA Reference Documentation}.
+			\newblock \url{https://docs.spring.io/spring-data/jpa/reference}
+
+			\bibitem[Spring, 2026c]{SpringMail}
+			VMware Tanzu.
+			\newblock {\em Spring Framework: Email}.
+			\newblock \url{https://docs.spring.io/spring-framework/reference/integration/email.html}
+
+			\bibitem[springdoc, 2026]{Springdoc}
+			springdoc-openapi.
+			\newblock {\em springdoc-openapi documentation}.
+			\newblock \url{https://springdoc.org}
+
+			\bibitem[Yugabyte, 2026]{Yugabyte}
+			Yugabyte, Inc.
+			\newblock {\em YugabyteDB Aeon documentation}.
+			\newblock \url{https://docs.yugabyte.com}
+
+			\bibitem[Google, 2026]{GmailSMTP}
+			Google.
+			\newblock {\em Iniciar sesión con contraseñas de aplicación}.
+			\newblock Ayuda de la Cuenta de Google.
+
+			\bibitem[Docker, 2026]{Docker}
+			Docker, Inc.
+			\newblock {\em Multi-stage builds}.
+			\newblock \url{https://docs.docker.com/build/building/multi-stage}
+		\end{thebibliography}
+	}
+
+\end{document}

@@ -3,8 +3,8 @@
 -- Compatible con PostgreSQL / YugabyteDB (YSQL). Idempotente: se puede
 -- ejecutar varias veces sin duplicar datos ni producir errores.
 --
--- Requisitos: las tablas ya deben existir (arranque la aplicacion una vez
--- con spring.jpa.hibernate.ddl-auto=update).
+-- Requisitos: las tablas ya deben existir, incluidas las columnas password y rol
+-- de usuario (arranque la aplicacion actual una vez con ddl-auto=update).
 --
 -- No se insertan IDs explicitos: las columnas id son IDENTITY y los
 -- registros se relacionan por llaves naturales (correo, nombre). Asi los
@@ -17,13 +17,30 @@
 BEGIN;
 
 -- ---------------------------------------------------------------------
--- Usuarios (UNIQUE correo)
+-- Usuarios (UNIQUE correo). Credenciales de prueba (BCrypt):
+--   ORGANIZADOR  organizador@ipn.mx            / Organizador123
+--   ALUMNO       ana.martinez@alumno.ipn.mx    / Alumno123
+--   ALUMNO       luis.hernandez@alumno.ipn.mx  / Alumno123
+--   ALUMNO       sofia.ramirez@alumno.ipn.mx   / Alumno123
+-- Si el usuario ya existia sin contrasena o sin rol (seed anterior), se completan;
+-- una contrasena ya establecida NO se sobrescribe.
 -- ---------------------------------------------------------------------
-INSERT INTO usuario (nombre, apellido, correo, fecha_registro) VALUES
-    ('Ana',   'Martinez',  'ana.martinez@alumno.ipn.mx',  DATE '2026-11-01'),
-    ('Luis',  'Hernandez', 'luis.hernandez@alumno.ipn.mx', DATE '2026-11-02'),
-    ('Sofia', 'Ramirez',   'sofia.ramirez@alumno.ipn.mx',  DATE '2026-11-03')
-ON CONFLICT (correo) DO NOTHING;
+INSERT INTO usuario (nombre, apellido, correo, password, rol, fecha_registro) VALUES
+    ('Carlos', 'Mendoza',   'organizador@ipn.mx',
+     '$2a$10$jPW08zQKkJtitSdG.gLBu.111.nbgo949srfJMFZNf/o0RL.YJK9C', 'ORGANIZADOR', DATE '2026-10-15'),
+    ('Ana',    'Martinez',  'ana.martinez@alumno.ipn.mx',
+     '$2a$10$m/vIuPifVneb/JEksv0XOO5St8VbNASktgu2eE90egm8WtPVewQy2', 'ALUMNO', DATE '2026-11-01'),
+    ('Luis',   'Hernandez', 'luis.hernandez@alumno.ipn.mx',
+     '$2a$10$m/vIuPifVneb/JEksv0XOO5St8VbNASktgu2eE90egm8WtPVewQy2', 'ALUMNO', DATE '2026-11-02'),
+    ('Sofia',  'Ramirez',   'sofia.ramirez@alumno.ipn.mx',
+     '$2a$10$m/vIuPifVneb/JEksv0XOO5St8VbNASktgu2eE90egm8WtPVewQy2', 'ALUMNO', DATE '2026-11-03')
+ON CONFLICT (correo) DO UPDATE
+    SET password = COALESCE(usuario.password, EXCLUDED.password),
+        rol      = COALESCE(usuario.rol, EXCLUDED.rol)
+    WHERE usuario.password IS NULL OR usuario.rol IS NULL;
+
+-- Usuarios creados antes de existir la columna rol
+UPDATE usuario SET rol = 'ALUMNO' WHERE rol IS NULL;
 
 -- ---------------------------------------------------------------------
 -- Categorias (UNIQUE nombre)

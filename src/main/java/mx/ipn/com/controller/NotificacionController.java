@@ -27,7 +27,7 @@ public class NotificacionController {
 
     @PostMapping("/test")
     @Operation(summary = "Enviar un correo de prueba",
-            description = "Envio sincrono para verificar la configuracion SMTP. "
+            description = "Solo organizador. Envio sincrono para verificar la configuracion SMTP. "
                     + "503 si MAIL_USERNAME/MAIL_PASSWORD no estan definidos, 502 si Gmail rechaza el envio.")
     public ResponseEntity<Map<String, String>> enviarPrueba(@Valid @RequestBody CorreoPruebaRequestDTO dto) {
         if (!emailService.estaConfigurado()) {

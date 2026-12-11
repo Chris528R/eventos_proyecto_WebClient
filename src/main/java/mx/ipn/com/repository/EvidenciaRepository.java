@@ -1,6 +1,7 @@
 package mx.ipn.com.repository;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -28,4 +29,8 @@ public interface EvidenciaRepository extends JpaRepository<Evidencia, Integer> {
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("delete from Evidencia e where e.id = :id")
     int eliminarPorId(@Param("id") Integer id);
+
+    /** Dueno de la evidencia, a traves de su inscripcion (para las reglas "solo lo suyo"). */
+    @Query("select e.inscripcion.usuario.id from Evidencia e where e.id = :id")
+    Optional<Integer> findIdUsuarioById(@Param("id") Integer idEvidencia);
 }

@@ -7,7 +7,8 @@ import mx.ipn.com.dto.ResenaResponseDTO;
 
 public interface ResenaService {
 
-    ResenaResponseDTO crear(ResenaRequestDTO dto);
+    /** @param idUsuario autor de la resena (el usuario del token). */
+    ResenaResponseDTO crear(Integer idUsuario, ResenaRequestDTO dto);
 
     List<ResenaResponseDTO> listarPorEvento(Integer idEvento);
 }

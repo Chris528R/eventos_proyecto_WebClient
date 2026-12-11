@@ -9,7 +9,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import lombok.RequiredArgsConstructor;
-import mx.ipn.com.dto.InscripcionRequestDTO;
 import mx.ipn.com.dto.InscripcionResponseDTO;
 import mx.ipn.com.exception.BusinessRuleException;
 import mx.ipn.com.exception.ResourceNotFoundException;
@@ -40,12 +39,12 @@ public class InscripcionServiceImpl implements InscripcionService {
 
     @Override
     @Transactional
-    public InscripcionResponseDTO inscribir(InscripcionRequestDTO dto) {
-        Usuario usuario = usuarioRepository.findById(dto.idUsuario())
-                .orElseThrow(() -> new ResourceNotFoundException("Usuario", dto.idUsuario()));
+    public InscripcionResponseDTO inscribir(Integer idUsuario, Integer idEvento) {
+        Usuario usuario = usuarioRepository.findById(idUsuario)
+                .orElseThrow(() -> new ResourceNotFoundException("Usuario", idUsuario));
         // Bloqueo pesimista: serializa inscripciones concurrentes al mismo evento para no rebasar el cupo
-        Evento evento = eventoRepository.findByIdForUpdate(dto.idEvento())
-                .orElseThrow(() -> new ResourceNotFoundException("Evento", dto.idEvento()));
+        Evento evento = eventoRepository.findByIdForUpdate(idEvento)
+                .orElseThrow(() -> new ResourceNotFoundException("Evento", idEvento));
 
         if (ESTADOS_CERRADOS.contains(evento.getEstado())) {
             throw new BusinessRuleException("El evento no acepta inscripciones (estado " + evento.getEstado() + ")");
@@ -104,6 +103,17 @@ public class InscripcionServiceImpl implements InscripcionService {
         return inscripcionRepository.findByUsuarioIdOrderByFechaInscripcionDesc(idUsuario).stream()
                 .map(InscripcionResponseDTO::from)
                 .toList();
+    }
+
+    @Override
+    public List<InscripcionResponseDTO> listarPorEvento(Integer idEvento, EstadoInscripcion estado) {
+        if (!eventoRepository.existsById(idEvento)) {
+            throw new ResourceNotFoundException("Evento", idEvento);
+        }
+        List<Inscripcion> inscripciones = estado == null
+                ? inscripcionRepository.findByEventoIdOrderByUsuarioApellidoAscUsuarioNombreAsc(idEvento)
+                : inscripcionRepository.findByEventoIdAndEstadoOrderByUsuarioApellidoAscUsuarioNombreAsc(idEvento, estado);
+        return inscripciones.stream().map(InscripcionResponseDTO::from).toList();
     }
 
     private Inscripcion buscar(Integer id) {

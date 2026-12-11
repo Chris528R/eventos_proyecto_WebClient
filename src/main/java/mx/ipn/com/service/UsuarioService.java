@@ -2,6 +2,7 @@ package mx.ipn.com.service;
 
 import java.util.List;
 
+import mx.ipn.com.dto.UsuarioInsigniasResponseDTO;
 import mx.ipn.com.dto.UsuarioRequestDTO;
 import mx.ipn.com.dto.UsuarioResponseDTO;
 
@@ -13,7 +14,10 @@ public interface UsuarioService {
 
     UsuarioResponseDTO crear(UsuarioRequestDTO dto);
 
-    UsuarioResponseDTO actualizar(Integer id, UsuarioRequestDTO dto);
+    /** @param permitirCambioRol solo true cuando quien edita es organizador; si es false, dto.rol se ignora. */
+    UsuarioResponseDTO actualizar(Integer id, UsuarioRequestDTO dto, boolean permitirCambioRol);
 
     void eliminar(Integer id);
+
+    UsuarioInsigniasResponseDTO obtenerInsignias(Integer idUsuario);
 }

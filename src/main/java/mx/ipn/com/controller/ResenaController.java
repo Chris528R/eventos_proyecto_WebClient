@@ -17,6 +17,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import mx.ipn.com.dto.ResenaRequestDTO;
 import mx.ipn.com.dto.ResenaResponseDTO;
+import mx.ipn.com.security.SesionActual;
 import mx.ipn.com.service.ResenaService;
 
 @RestController
@@ -29,9 +30,10 @@ public class ResenaController {
 
     @PostMapping
     @Operation(summary = "Publicar una resena de un evento",
-            description = "Un usuario solo puede publicar una resena por evento (409 si ya existe).")
+            description = "Solo alumno, como autor (el idUsuario del cuerpo se ignora). "
+                    + "Requiere asistencia registrada en el evento; una resena por evento (409 en ambos casos).")
     public ResponseEntity<ResenaResponseDTO> crear(@Valid @RequestBody ResenaRequestDTO dto) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.crear(dto));
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.crear(SesionActual.idUsuario(), dto));
     }
 
     @GetMapping("/evento/{idEvento}")

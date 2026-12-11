@@ -9,6 +9,7 @@ import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -45,6 +46,7 @@ public class EvidenciaController {
     private final EvidenciaService service;
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasRole('ORGANIZADOR') or @acceso.esDuenoInscripcion(#form.idInscripcion())")
     @Operation(summary = "Subir una evidencia (archivo) para una inscripcion",
             description = "Maximo 10MB. La inscripcion debe existir y no estar CANCELADA.")
     public ResponseEntity<EvidenciaResponseDTO> subir(@Valid @ModelAttribute EvidenciaUploadRequestDTO form) {
@@ -53,12 +55,14 @@ public class EvidenciaController {
     }
 
     @GetMapping("/inscripcion/{idInscripcion}")
+    @PreAuthorize("hasRole('ORGANIZADOR') or @acceso.esDuenoInscripcion(#idInscripcion)")
     @Operation(summary = "Listar las evidencias de una inscripcion (solo metadatos)")
     public ResponseEntity<List<EvidenciaResponseDTO>> listar(@PathVariable Integer idInscripcion) {
         return ResponseEntity.ok(service.listarPorInscripcion(idInscripcion));
     }
 
     @GetMapping("/{id}/archivo")
+    @PreAuthorize("hasRole('ORGANIZADOR') or @acceso.esDuenoEvidencia(#id)")
     @Operation(summary = "Descargar o visualizar el archivo de una evidencia",
             description = "PDF, imagenes y video se muestran inline; el resto se descarga. "
                     + "Use descargar=true para forzar la descarga.")
@@ -83,6 +87,7 @@ public class EvidenciaController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ORGANIZADOR') or @acceso.esDuenoEvidencia(#id)")
     @Operation(summary = "Eliminar una evidencia")
     public ResponseEntity<Void> eliminar(@PathVariable Integer id) {
         service.eliminar(id);

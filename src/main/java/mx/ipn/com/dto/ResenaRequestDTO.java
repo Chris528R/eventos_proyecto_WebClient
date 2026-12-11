@@ -1,12 +1,13 @@
 package mx.ipn.com.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 public record ResenaRequestDTO(
-        @NotNull(message = "El idUsuario es obligatorio")
+        @Schema(description = "Se ignora: el autor siempre es el usuario del token.")
         Integer idUsuario,
 
         @NotNull(message = "El idEvento es obligatorio")

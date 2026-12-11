@@ -1,10 +1,14 @@
 package mx.ipn.com.service.impl;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
@@ -30,6 +34,7 @@ import mx.ipn.com.repository.CategoriaRepository;
 import mx.ipn.com.repository.EventoRepository;
 import mx.ipn.com.repository.InscripcionRepository;
 import mx.ipn.com.repository.InsigniaRepository;
+import mx.ipn.com.repository.ResenaRepository;
 import mx.ipn.com.repository.spec.EventoSpecifications;
 import mx.ipn.com.service.EventoService;
 
@@ -42,6 +47,7 @@ public class EventoServiceImpl implements EventoService {
     private final CategoriaRepository categoriaRepository;
     private final InsigniaRepository insigniaRepository;
     private final InscripcionRepository inscripcionRepository;
+    private final ResenaRepository resenaRepository;
 
     @Override
     public List<EventoResponseDTO> listarConFiltros(Integer categoriaId, Modalidad modalidad,
@@ -51,7 +57,7 @@ public class EventoServiceImpl implements EventoService {
                 EventoSpecifications.conModalidad(modalidad),
                 EventoSpecifications.conDificultad(dificultad),
                 EventoSpecifications.conEstado(estado));
-        return eventoRepository.findAll(spec, Sort.by("fechaInicio")).stream().map(this::toResponse).toList();
+        return toResponses(eventoRepository.findAll(spec, Sort.by("fechaInicio")));
     }
 
     @Override
@@ -121,14 +127,44 @@ public class EventoServiceImpl implements EventoService {
     }
 
     private EventoResponseDTO toResponse(Evento e) {
-        long inscritos = e.getId() == null ? 0 : contarOcupados(e.getId());
-        return new EventoResponseDTO(
-                e.getId(), e.getNombre(), e.getDescripcion(), e.getFechaInicio(), e.getFechaFin(),
-                e.getEstado(), e.getCupo(), e.getLugar(), e.getModalidad(), e.getDificultad(),
-                ordenar(e.getCategorias().stream().map(CategoriaResponseDTO::from).toList(), CategoriaResponseDTO::id),
-                ordenar(e.getInsignias().stream().map(InsigniaResponseDTO::from).toList(), InsigniaResponseDTO::id),
-                inscritos,
-                Math.max(0, e.getCupo() - inscritos));
+        return toResponses(List.of(e)).get(0);
+    }
+
+    /**
+     * Arma las respuestas de varios eventos con 2 consultas agregadas (lugares ocupados y resenas)
+     * en lugar de 2 consultas por evento.
+     */
+    private List<EventoResponseDTO> toResponses(List<Evento> eventos) {
+        if (eventos.isEmpty()) {
+            return List.of();
+        }
+        List<Integer> ids = eventos.stream().map(Evento::getId).toList();
+        Map<Integer, Long> ocupados = inscripcionRepository.contarPorEventos(ids, EstadoInscripcion.CANCELADA).stream()
+                .collect(Collectors.toMap(InscripcionRepository.ConteoPorEvento::getIdEvento,
+                        InscripcionRepository.ConteoPorEvento::getTotal));
+        Map<Integer, ResenaRepository.ResumenResenas> resenas = resenaRepository.resumenPorEventos(ids).stream()
+                .collect(Collectors.toMap(ResenaRepository.ResumenResenas::getIdEvento, Function.identity()));
+
+        return eventos.stream().map(e -> {
+            long inscritos = ocupados.getOrDefault(e.getId(), 0L);
+            ResenaRepository.ResumenResenas r = resenas.get(e.getId());
+            Double promedio = r != null && r.getPromedio() != null ? redondear(r.getPromedio()) : null;
+            long totalResenas = r != null ? r.getTotal() : 0L;
+            return new EventoResponseDTO(
+                    e.getId(), e.getNombre(), e.getDescripcion(), e.getFechaInicio(), e.getFechaFin(),
+                    e.getEstado(), e.getCupo(), e.getLugar(), e.getModalidad(), e.getDificultad(),
+                    ordenar(e.getCategorias().stream().map(CategoriaResponseDTO::from).toList(), CategoriaResponseDTO::id),
+                    ordenar(e.getInsignias().stream().map(InsigniaResponseDTO::from).toList(), InsigniaResponseDTO::id),
+                    inscritos,
+                    Math.max(0, e.getCupo() - inscritos),
+                    promedio,
+                    totalResenas);
+        }).toList();
+    }
+
+    /** Un decimal, redondeo HALF_UP (4.25 -> 4.3). */
+    private static Double redondear(double valor) {
+        return BigDecimal.valueOf(valor).setScale(1, RoundingMode.HALF_UP).doubleValue();
     }
 
     private static <T> List<T> ordenar(List<T> lista, Function<T, Integer> id) {

@@ -1,5 +1,7 @@
 package mx.ipn.com.repository;
 
+import java.util.Optional;
+
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import mx.ipn.com.model.Usuario;
@@ -10,6 +12,5 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Integer> {
 
     boolean existsByCorreoIgnoreCaseAndIdNot(String correo, Integer id);
 
-    // NOTA: la entidad Usuario no tiene el atributo "matricula";
-    // agregar existsByMatricula cuando se agregue ese campo.
+    Optional<Usuario> findByCorreoIgnoreCase(String correo);
 }

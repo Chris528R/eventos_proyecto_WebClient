@@ -3,6 +3,7 @@ package mx.ipn.com.controller;
 import java.net.URI;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -28,7 +29,7 @@ public class AsistenciaController {
 
     @PostMapping
     @Operation(summary = "Registrar la asistencia de una inscripcion",
-            description = "Requiere una inscripcion CONFIRMADA sin asistencia previa. "
+            description = "Solo organizador. Requiere una inscripcion CONFIRMADA sin asistencia previa. "
                     + "Otorga automaticamente las insignias del evento que el usuario aun no tenga.")
     public ResponseEntity<AsistenciaResponseDTO> registrar(@Valid @RequestBody AsistenciaRequestDTO dto) {
         AsistenciaResponseDTO creada = service.registrar(dto);
@@ -36,7 +37,8 @@ public class AsistenciaController {
     }
 
     @GetMapping("/{idInscripcion}")
-    @Operation(summary = "Consultar la asistencia de una inscripcion")
+    @PreAuthorize("hasRole('ORGANIZADOR') or @acceso.esDuenoInscripcion(#idInscripcion)")
+    @Operation(summary = "Consultar la asistencia de una inscripcion", description = "Alumno: solo las suyas.")
     public ResponseEntity<AsistenciaResponseDTO> obtener(@PathVariable Integer idInscripcion) {
         return ResponseEntity.ok(service.obtenerPorInscripcion(idInscripcion));
     }

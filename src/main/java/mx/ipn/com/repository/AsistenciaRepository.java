@@ -8,4 +8,7 @@ import mx.ipn.com.model.Asistencia;
 public interface AsistenciaRepository extends JpaRepository<Asistencia, Integer> {
 
     boolean existsByInscripcionId(Integer idInscripcion);
+
+    /** El usuario tiene asistencia registrada en el evento (regla para poder resenar). */
+    boolean existsByInscripcionUsuarioIdAndInscripcionEventoId(Integer idUsuario, Integer idEvento);
 }

@@ -21,6 +21,9 @@ public record EventoResponseDTO(
         List<CategoriaResponseDTO> categorias,
         List<InsigniaResponseDTO> insignias,
         long inscritos,
-        long cuposDisponibles
+        long cuposDisponibles,
+        /** Promedio de calificaciones con un decimal; null si el evento no tiene resenas. */
+        Double calificacionPromedio,
+        long totalResenas
 ) {
 }

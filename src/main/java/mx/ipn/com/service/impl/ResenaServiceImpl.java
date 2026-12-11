@@ -14,6 +14,7 @@ import mx.ipn.com.model.Evento;
 import mx.ipn.com.model.Resena;
 import mx.ipn.com.model.ResenaId;
 import mx.ipn.com.model.Usuario;
+import mx.ipn.com.repository.AsistenciaRepository;
 import mx.ipn.com.repository.EventoRepository;
 import mx.ipn.com.repository.ResenaRepository;
 import mx.ipn.com.repository.UsuarioRepository;
@@ -27,17 +28,21 @@ public class ResenaServiceImpl implements ResenaService {
     private final ResenaRepository resenaRepository;
     private final UsuarioRepository usuarioRepository;
     private final EventoRepository eventoRepository;
+    private final AsistenciaRepository asistenciaRepository;
 
     @Override
     @Transactional
-    public ResenaResponseDTO crear(ResenaRequestDTO dto) {
-        Usuario usuario = usuarioRepository.findById(dto.idUsuario())
-                .orElseThrow(() -> new ResourceNotFoundException("Usuario", dto.idUsuario()));
+    public ResenaResponseDTO crear(Integer idUsuario, ResenaRequestDTO dto) {
+        Usuario usuario = usuarioRepository.findById(idUsuario)
+                .orElseThrow(() -> new ResourceNotFoundException("Usuario", idUsuario));
         Evento evento = eventoRepository.findById(dto.idEvento())
                 .orElseThrow(() -> new ResourceNotFoundException("Evento", dto.idEvento()));
 
         if (resenaRepository.existsByUsuarioIdAndEventoId(usuario.getId(), evento.getId())) {
             throw new BusinessRuleException("El usuario ya publico una resena para este evento");
+        }
+        if (!asistenciaRepository.existsByInscripcionUsuarioIdAndInscripcionEventoId(usuario.getId(), evento.getId())) {
+            throw new BusinessRuleException("Solo puedes reseñar eventos a los que asististe");
         }
 
         Resena resena = new Resena();

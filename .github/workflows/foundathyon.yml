@@ -1,3 +1,4 @@
+# .github/workflows/foundathyon.yml
 # Foundathyon Deploy: https://gestion-eventos-99fe.foundathyon.dev
 # Needs the repository secret FOUNDATHYON_REGISTRY_TOKEN (Settings > Secrets and variables > Actions)
 # with the fdr_... token of the service. Configuring the service from the panel installs both.
@@ -7,6 +8,10 @@ on:
   workflow_dispatch:
   push:
     branches: ["main"]
+    # El frontend se despliega con su propio workflow
+    paths-ignore:
+      - "frontend/**"
+      - ".github/workflows/foundathyon-frontend.yml"
 
 permissions:
   contents: read

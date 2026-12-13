@@ -21,3 +21,5 @@ mvnw.cmd
 # Archivos del Dockerfile que no hacen falta dentro de la imagen
 Dockerfile
 .dockerignore
+# Frontend (se despliega aparte)
+frontend/

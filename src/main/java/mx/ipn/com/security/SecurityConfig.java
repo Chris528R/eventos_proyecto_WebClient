@@ -93,6 +93,8 @@ public class SecurityConfig {
                             .hasRole(ORGANIZADOR)
                         .requestMatchers(HttpMethod.GET, "/api/v1/inscripciones/evento/**").hasRole(ORGANIZADOR)
                         .requestMatchers(HttpMethod.POST, "/api/v1/asistencias").hasRole(ORGANIZADOR)
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/asistencias/*/constancia").hasRole(ORGANIZADOR)
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/asistencias/*/constancia").hasRole(ORGANIZADOR)
                         .requestMatchers(HttpMethod.GET, "/api/v1/usuarios").hasRole(ORGANIZADOR)
                         .requestMatchers(HttpMethod.POST, "/api/v1/usuarios").hasRole(ORGANIZADOR)
                         .requestMatchers(HttpMethod.DELETE, "/api/v1/usuarios/**").hasRole(ORGANIZADOR)
@@ -144,7 +146,7 @@ public class SecurityConfig {
         config.setAllowedOriginPatterns(allowedOrigins);
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));
-        config.setExposedHeaders(List.of("Location"));
+        config.setExposedHeaders(List.of("Location", "Content-Disposition"));
         config.setMaxAge(3600L);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

@@ -92,6 +92,20 @@ public class EmailServiceImpl implements EmailService {
         enviarSeguro(usuario.getCorreo(), "Nuevas insignias desbloqueadas", cuerpo);
     }
 
+    @Async
+    @Override
+    public void enviarConstanciaDisponible(Usuario usuario, Evento evento, boolean actualizada) {
+        String cuerpo = """
+                <p>Hola <strong>%s</strong>,</p>
+                <p>%s tu constancia de asistencia al evento <strong>%s</strong>.</p>
+                <p>Puedes descargarla desde la plataforma, en el detalle de tu inscripcion.</p>
+                """.formatted(
+                esc(usuario.getNombre()),
+                actualizada ? "Se actualizo" : "Ya esta disponible",
+                esc(evento.getNombre()));
+        enviarSeguro(usuario.getCorreo(), "Constancia de asistencia: " + evento.getNombre(), cuerpo);
+    }
+
     @Override
     public void enviarPrueba(String destino) {
         if (!estaConfigurado()) {

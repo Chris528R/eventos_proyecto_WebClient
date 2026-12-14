@@ -3,6 +3,8 @@ package mx.ipn.com.service.impl;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.time.ZoneId;
 
 import org.hibernate.Hibernate;
 import org.springframework.http.HttpStatus;
@@ -24,6 +26,8 @@ import mx.ipn.com.repository.AsistenciaRepository;
 import mx.ipn.com.repository.ConstanciaAsistenciaRepository;
 import mx.ipn.com.service.ConstanciaService;
 import mx.ipn.com.service.EmailService;
+import mx.ipn.com.service.pdf.ConstanciaPdfGenerator;
+import mx.ipn.com.service.pdf.DatosConstancia;
 import mx.ipn.com.util.AfterCommit;
 
 @Service
@@ -34,10 +38,13 @@ public class ConstanciaServiceImpl implements ConstanciaService {
     /** Firma de un PDF; la especificacion permite basura antes de ella dentro del primer KB. */
     private static final byte[] FIRMA_PDF = "%PDF-".getBytes(StandardCharsets.US_ASCII);
     private static final int MARGEN_FIRMA = 1024;
+    /** Zona para la fecha de emision de la constancia (el contenedor corre en UTC). */
+    private static final ZoneId ZONA = ZoneId.of("America/Mexico_City");
 
     private final ConstanciaAsistenciaRepository constanciaRepository;
     private final AsistenciaRepository asistenciaRepository;
     private final EmailService emailService;
+    private final ConstanciaPdfGenerator generador;
 
     @Override
     @Transactional
@@ -52,9 +59,7 @@ public class ConstanciaServiceImpl implements ConstanciaService {
         }
 
         Asistencia asistencia = asistenciaRepository.findById(idInscripcion)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "No hay asistencia registrada para la inscripcion con id " + idInscripcion
-                                + "; registra la asistencia antes de subir la constancia"));
+                .orElseThrow(() -> sinAsistencia(idInscripcion));
 
         ConstanciaAsistencia constancia = constanciaRepository.findById(idInscripcion).orElse(null);
         boolean creada = constancia == null;
@@ -80,28 +85,59 @@ public class ConstanciaServiceImpl implements ConstanciaService {
 
     @Override
     public ConstanciaResponseDTO obtenerMetadatos(Integer idInscripcion) {
-        return constanciaRepository.findMetadatos(idInscripcion)
-                .orElseThrow(() -> sinConstancia(idInscripcion));
+        return constanciaRepository.findMetadatos(idInscripcion).orElseGet(() -> {
+            if (!asistenciaRepository.existsById(idInscripcion)) {
+                throw sinAsistencia(idInscripcion);
+            }
+            return ConstanciaResponseDTO.predeterminada(idInscripcion, nombrePredeterminado(idInscripcion));
+        });
     }
 
     @Override
     public ArchivoConstancia obtenerArchivo(Integer idInscripcion) {
-        ConstanciaAsistencia constancia = constanciaRepository.findById(idInscripcion)
-                .orElseThrow(() -> sinConstancia(idInscripcion));
-        return new ArchivoConstancia(constancia.getNombreArchivo(), constancia.getContenido());
+        return constanciaRepository.findById(idInscripcion)
+                .map(c -> new ArchivoConstancia(c.getNombreArchivo(), c.getContenido()))
+                .orElseGet(() -> generarPredeterminada(idInscripcion));
+    }
+
+    @Override
+    public ArchivoConstancia generarPredeterminada(Integer idInscripcion) {
+        Asistencia asistencia = asistenciaRepository.findById(idInscripcion)
+                .orElseThrow(() -> sinAsistencia(idInscripcion));
+        Inscripcion inscripcion = asistencia.getInscripcion();
+        Usuario usuario = inscripcion.getUsuario();
+        Evento evento = inscripcion.getEvento();
+
+        DatosConstancia datos = new DatosConstancia(
+                (usuario.getNombre() + " " + usuario.getApellido()).trim(),
+                evento.getNombre(),
+                evento.getFechaInicio(),
+                evento.getFechaFin(),
+                evento.getLugar(),
+                evento.getModalidad(),
+                asistencia.getMetodoVerificacion(),
+                asistencia.getFechaRegistro(),
+                "BA-%d-%06d".formatted(evento.getFechaInicio().getYear(), idInscripcion),
+                LocalDate.now(ZONA));
+        return new ArchivoConstancia(nombrePredeterminado(idInscripcion), generador.generar(datos));
     }
 
     @Override
     @Transactional
     public void eliminar(Integer idInscripcion) {
         if (constanciaRepository.eliminarPorId(idInscripcion) == 0) {
-            throw sinConstancia(idInscripcion);
+            throw new ResourceNotFoundException("La inscripcion con id " + idInscripcion
+                    + " no tiene una constancia subida (se entrega la predeterminada)");
         }
     }
 
-    private static ResourceNotFoundException sinConstancia(Integer idInscripcion) {
-        return new ResourceNotFoundException(
-                "La inscripcion con id " + idInscripcion + " no tiene constancia de asistencia");
+    private static ResourceNotFoundException sinAsistencia(Integer idInscripcion) {
+        return new ResourceNotFoundException("No hay asistencia registrada para la inscripcion con id "
+                + idInscripcion + "; la constancia existe solo despues de registrar la asistencia");
+    }
+
+    private static String nombrePredeterminado(Integer idInscripcion) {
+        return "constancia-asistencia-" + idInscripcion + ".pdf";
     }
 
     static boolean esPdf(byte[] datos) {

@@ -13,6 +13,7 @@ API REST para la **gestión de eventos estudiantiles**: catálogo de eventos, in
 | Base de datos | YugabyteDB (YSQL), compatible con PostgreSQL |
 | Documentación | springdoc-openapi 3.2.1 (Swagger UI) |
 | Correo | Spring Mail con Gmail SMTP |
+| PDF | iText Core 9 (constancia de asistencia predeterminada) |
 | Otros | Bean Validation, Lombok, Docker |
 
 ## Estructura del proyecto
@@ -164,7 +165,7 @@ El token lleva los claims `sub` (id del usuario), `rol` y `exp`. En **Swagger UI
 | `POST /asistencias` | No | No | Sí |
 | `GET /asistencias/{idInscripcion}` | No | Solo lo suyo | Sí |
 | `PUT`/`DELETE /asistencias/{idInscripcion}/constancia` | No | No | Sí |
-| `GET /asistencias/{idInscripcion}/constancia[/archivo]` | No | Solo lo suyo | Sí |
+| `GET /asistencias/{idInscripcion}/constancia[/archivo \| /predeterminada]` | No | Solo lo suyo | Sí |
 | Evidencias (subir, listar, descargar, borrar) | No | Solo lo suyo | Sí |
 | `GET` `PUT /usuarios/{id}`, `GET /usuarios/{id}/insignias` | No | Solo lo suyo | Sí |
 | `GET /usuarios`, `POST /usuarios`, `DELETE /usuarios/{id}` | No | No | Sí |
@@ -220,9 +221,12 @@ La respuesta incluye categorías, insignias que otorga, `inscritos`, `cuposDispo
 | `POST` | `/asistencias` | Registrar asistencia (`idInscripcion`, `metodoVerificacion`) y otorgar insignias |
 | `GET` | `/asistencias/{idInscripcion}` | Consultar asistencia |
 | `PUT` | `/asistencias/{idInscripcion}/constancia` | `multipart/form-data` con `archivo` (solo PDF, máx. 10 MB). Sube la constancia de asistencia; si ya existía la reemplaza (201 nueva / 200 reemplazo) y avisa al alumno por correo |
-| `GET` | `/asistencias/{idInscripcion}/constancia` | Metadatos de la constancia (`nombreArchivo`, `tamanoBytes`, `fechaSubida`, `url`); 404 si aún no hay |
-| `GET` | `/asistencias/{idInscripcion}/constancia/archivo[?descargar=true]` | El PDF (inline o descarga) |
-| `DELETE` | `/asistencias/{idInscripcion}/constancia` | Eliminar la constancia |
+| `GET` | `/asistencias/{idInscripcion}/constancia` | Metadatos: `generada` (true = predeterminada), `nombreArchivo`, `tamanoBytes`, `fechaSubida`, `url`. 404 si no hay asistencia |
+| `GET` | `/asistencias/{idInscripcion}/constancia/archivo[?descargar=true]` | El PDF subido o, si no hay, la constancia predeterminada (inline o descarga) |
+| `GET` | `/asistencias/{idInscripcion}/constancia/predeterminada[?descargar=true]` | Siempre la constancia generada por el backend (vista previa) |
+| `DELETE` | `/asistencias/{idInscripcion}/constancia` | Eliminar la constancia subida; se vuelve a entregar la predeterminada |
+
+**Constancia predeterminada.** En cuanto se registra la asistencia, el alumno ya tiene constancia: si el organizador no sube un PDF, el backend genera una con iText (A4 horizontal, logo de BitAcora, nombre del alumno, evento, fechas, duración, lugar, modalidad, método de verificación y folio `BA-<año>-<idInscripcion>`). Se genera al pedirla, así que siempre refleja los datos actuales del evento, y no se guarda en la base de datos.
 | `POST` | `/resenas` | Publicar reseña (`idEvento`, `calificacion` 1–5, `comentario`) |
 | `GET` | `/resenas/evento/{idEvento}` | Reseñas de un evento |
 

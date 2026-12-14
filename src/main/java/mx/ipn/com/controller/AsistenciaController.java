@@ -80,8 +80,9 @@ public class AsistenciaController {
 
     @GetMapping("/{idInscripcion}/constancia")
     @PreAuthorize("hasRole('ORGANIZADOR') or @acceso.esDuenoInscripcion(#idInscripcion)")
-    @Operation(summary = "Consultar si hay constancia de asistencia (metadatos)",
-            description = "Alumno: solo las suyas. 404 si aun no se ha subido.")
+    @Operation(summary = "Consultar la constancia de asistencia (metadatos)",
+            description = "Alumno: solo las suyas. Si el organizador no subio un PDF, se informa la constancia "
+                    + "predeterminada (generada=true). 404 si no hay asistencia registrada.")
     public ResponseEntity<ConstanciaResponseDTO> obtenerConstancia(@PathVariable Integer idInscripcion) {
         return ResponseEntity.ok(constanciaService.obtenerMetadatos(idInscripcion));
     }
@@ -89,11 +90,25 @@ public class AsistenciaController {
     @GetMapping("/{idInscripcion}/constancia/archivo")
     @PreAuthorize("hasRole('ORGANIZADOR') or @acceso.esDuenoInscripcion(#idInscripcion)")
     @Operation(summary = "Ver o descargar el PDF de la constancia de asistencia",
-            description = "Alumno: solo las suyas. Se muestra inline; use descargar=true para forzar la descarga.")
+            description = "Alumno: solo las suyas. Entrega el PDF subido por el organizador o, si no hay, "
+                    + "la constancia predeterminada que genera el backend. Use descargar=true para forzar la descarga.")
     public ResponseEntity<byte[]> descargarConstancia(
             @PathVariable Integer idInscripcion,
             @Parameter(description = "Forzar descarga (attachment)") @RequestParam(defaultValue = "false") boolean descargar) {
-        ArchivoConstancia archivo = constanciaService.obtenerArchivo(idInscripcion);
+        return pdf(constanciaService.obtenerArchivo(idInscripcion), descargar);
+    }
+
+    @GetMapping("/{idInscripcion}/constancia/predeterminada")
+    @PreAuthorize("hasRole('ORGANIZADOR') or @acceso.esDuenoInscripcion(#idInscripcion)")
+    @Operation(summary = "Vista previa de la constancia predeterminada (PDF generado por el backend)",
+            description = "Siempre genera la constancia predeterminada, aunque el organizador haya subido otra.")
+    public ResponseEntity<byte[]> constanciaPredeterminada(
+            @PathVariable Integer idInscripcion,
+            @Parameter(description = "Forzar descarga (attachment)") @RequestParam(defaultValue = "false") boolean descargar) {
+        return pdf(constanciaService.generarPredeterminada(idInscripcion), descargar);
+    }
+
+    private static ResponseEntity<byte[]> pdf(ArchivoConstancia archivo, boolean descargar) {
         ContentDisposition disposicion = (descargar ? ContentDisposition.attachment() : ContentDisposition.inline())
                 .filename(archivo.nombreArchivo(), StandardCharsets.UTF_8)
                 .build();
@@ -107,7 +122,8 @@ public class AsistenciaController {
 
     @DeleteMapping("/{idInscripcion}/constancia")
     @PreAuthorize("hasRole('ORGANIZADOR')")
-    @Operation(summary = "Eliminar la constancia de asistencia", description = "Solo organizador.")
+    @Operation(summary = "Eliminar la constancia subida",
+            description = "Solo organizador. Despues se vuelve a entregar la constancia predeterminada.")
     public ResponseEntity<Void> eliminarConstancia(@PathVariable Integer idInscripcion) {
         constanciaService.eliminar(idInscripcion);
         return ResponseEntity.noContent().build();

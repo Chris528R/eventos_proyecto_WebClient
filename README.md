@@ -163,6 +163,8 @@ El token lleva los claims `sub` (id del usuario), `rol` y `exp`. En **Swagger UI
 | `GET /inscripciones/evento/{idEvento}` | No | No | Sí |
 | `POST /asistencias` | No | No | Sí |
 | `GET /asistencias/{idInscripcion}` | No | Solo lo suyo | Sí |
+| `PUT`/`DELETE /asistencias/{idInscripcion}/constancia` | No | No | Sí |
+| `GET /asistencias/{idInscripcion}/constancia[/archivo]` | No | Solo lo suyo | Sí |
 | Evidencias (subir, listar, descargar, borrar) | No | Solo lo suyo | Sí |
 | `GET` `PUT /usuarios/{id}`, `GET /usuarios/{id}/insignias` | No | Solo lo suyo | Sí |
 | `GET /usuarios`, `POST /usuarios`, `DELETE /usuarios/{id}` | No | No | Sí |
@@ -217,6 +219,10 @@ La respuesta incluye categorías, insignias que otorga, `inscritos`, `cuposDispo
 | `GET` | `/inscripciones/evento/{idEvento}[?estado=CONFIRMADA]` | Pase de lista: inscritos por apellido y nombre |
 | `POST` | `/asistencias` | Registrar asistencia (`idInscripcion`, `metodoVerificacion`) y otorgar insignias |
 | `GET` | `/asistencias/{idInscripcion}` | Consultar asistencia |
+| `PUT` | `/asistencias/{idInscripcion}/constancia` | `multipart/form-data` con `archivo` (solo PDF, máx. 10 MB). Sube la constancia de asistencia; si ya existía la reemplaza (201 nueva / 200 reemplazo) y avisa al alumno por correo |
+| `GET` | `/asistencias/{idInscripcion}/constancia` | Metadatos de la constancia (`nombreArchivo`, `tamanoBytes`, `fechaSubida`, `url`); 404 si aún no hay |
+| `GET` | `/asistencias/{idInscripcion}/constancia/archivo[?descargar=true]` | El PDF (inline o descarga) |
+| `DELETE` | `/asistencias/{idInscripcion}/constancia` | Eliminar la constancia |
 | `POST` | `/resenas` | Publicar reseña (`idEvento`, `calificacion` 1–5, `comentario`) |
 | `GET` | `/resenas/evento/{idEvento}` | Reseñas de un evento |
 

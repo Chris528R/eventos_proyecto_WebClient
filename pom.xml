@@ -30,6 +30,8 @@
         <java.version>17</java.version>
         <!-- springdoc 3.x es la linea para Spring Boot 4; 3.2.1 esta construida sobre Boot 4.2.0 -->
         <springdoc.version>3.2.1</springdoc.version>
+        <!-- iText Core (sucesor de "itextpdf" 5): genera la constancia de asistencia predeterminada -->
+        <itext.version>9.8.1</itext.version>
     </properties>
     <dependencies>
         <dependency>
@@ -61,6 +63,16 @@
             <groupId>org.springdoc</groupId>
             <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
             <version>${springdoc.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.itextpdf</groupId>
+            <artifactId>kernel</artifactId>
+            <version>${itext.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.itextpdf</groupId>
+            <artifactId>layout</artifactId>
+            <version>${itext.version}</version>
         </dependency>
 
         <dependency>
